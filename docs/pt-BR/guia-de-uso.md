@@ -1,0 +1,235 @@
+# Como usar o Wardstone
+
+[English](../en/usage.md) · Português (Brasil) · [Español](../es/guia-de-uso.md)
+
+Em **Idioma**, escolha English, Português (Brasil) ou Español. Consulte a [instalação](instalacao.md) para o primeiro acesso e [como funciona](como-funciona.md) para os modos de controle e a segurança.
+
+## Graus e permissões
+
+O campo `permissions` de `data/miojo-wardstone/config.json` define o grau mínimo de cada ação. Todos têm acesso à **Visão geral** e a **Minha conta**. Cada grau inclui as permissões do anterior.
+
+| Grau | Acesso padrão |
+|---|---|
+| 1 | Ver jogadores, resources e o desempenho dos resources e enviar mensagem a um jogador |
+| 2 | Expulsar, fazer anúncios e ler logs |
+| 3 | Usar o console, controlar o servidor e os resources, ver IPs e IDs de plataforma, consultar a auditoria, gerenciar as notificações e administrar graus inferiores. **Atenção:** `config.view`, `config.edit`, `resources.upload` e `panel.update` são do grau 3 e, na prática, permitem executar código na máquina (veja Configuração e Atualização do Wardstone) |
+
+## Visão geral
+
+Confira primeiro o modo de controle e o estado do servidor. **Sem resposta** indica que o processo está ativo, mas o log, a saída do console e a ponte ficaram sem atividade por `server.unresponsiveSeconds` (90 segundos por padrão).
+
+- Confira jogadores online, CPU em percentual de um núcleo, memória, atraso dos scripts, resources em execução, erros e avisos desde a inicialização.
+- Escolha 6 horas, 24 horas ou 7 dias nos gráficos de jogadores, memória, CPU e atraso. **Ver tabela** mostra as amostras. Por padrão, o painel grava uma por minuto e guarda 14 dias de histórico (`samples.intervalSeconds` e `samples.days`).
+- Confira o próximo reinício, a recuperação automática e as quedas recentes. A ponte informa a hora e o clima do mundo. Ler os erros recentes exige `logs.view`. O grau 3 vê a situação do HTTPS e os avisos de privilégios elevados.
+
+Os botões exigem `server.control`. No modo de observação do Linux, **Assumir controle** desconecta os jogadores e reinicia o jogo como processo filho do Wardstone.
+
+| Botão | O que faz |
+|---|---|
+| **Iniciar** | Inicia o servidor |
+| **Reiniciar agora** | Envia `quit` e inicia o servidor de novo. Os jogadores são desconectados sem aviso |
+| **Agendar reinício** | Reinicia daqui a 1 a 1440 minutos. Dá para informar um motivo. Os jogadores recebem avisos antes (veja abaixo) |
+| **Cancelar reinício agendado** | Cancela a próxima ocorrência. A agenda diária continua no horário seguinte. |
+| **Parar** | Envia `quit` e mantém o painel aberto. Após `server.stopTimeoutSeconds` (padrão de 30 segundos), o Wardstone pode encerrar um processo travado. |
+| **Cancelar religamento automático** | Cancela a recuperação pendente após uma queda. |
+| **Forçar parada** | Encerra o processo na hora. Pode haver perda de progresso ainda não salvo. |
+
+### Reinícios agendados e avisos
+
+1. Para reinícios diários, use horários como `["06:00", "18:00"]` em `schedule.restartTimes`. Vale a hora local da máquina do painel. Reinicie o Wardstone para aplicar.
+2. Para um reinício avulso, use **Agendar reinício**. Um novo pedido substitui o anterior. Reiniciar o painel apaga o pedido avulso e restaura a agenda diária.
+3. A ponte envia avisos no chat nos intervalos de `schedule.warnMinutes` (padrão de 15, 5 e 1 minuto). Em `schedule.message`, `{minutes}` representa o tempo restante. O motivo opcional aparece entre parênteses. Se vários avisos estiverem atrasados, só um é enviado.
+
+Um agendamento não liga um servidor parado. O painel precisa ter controle do servidor para executar a agenda. Sem a ponte, o reinício ocorre sem avisar os jogadores. Confira o resultado na auditoria e no log do painel.
+
+## Atualizações
+
+Exige `server.update` (grau 3). Só funciona quando o Wardstone controla o jogo como processo filho (executável `ArcaneMPServer` padrão); em modo anexado ou de observação ele recusa.
+
+- O Wardstone procura uma versão nova do ArcaneMP a cada `updates.checkHours` horas (padrão 6, 0 desliga). **Verificar agora** verifica na hora. Um aviso aparece quando há versão nova.
+- **Atualizar** baixa só os arquivos do servidor da sua plataforma, para o servidor com calma, guarda o runtime atual, o `server.json` e o `data/` em `data/miojo-wardstone/versions/<versão>-<hora>/`, copia os arquivos novos e sobe o servidor. Se ele não confirmar a inicialização no prazo, ou a cópia falhar, a versão guardada volta e sobe de novo. O Wardstone, `resources/` e `data/miojo-wardstone` nunca são tocados.
+- `updates.mode`: `manual`, `next-restart` (no próximo reinício agendado) ou `when-empty` (sem jogadores em duas leituras com 1 minuto de intervalo; servidor parado atualiza na hora; após `schedule.waitEmptyMaxHours` aplica mesmo assim). Uma atualização automática que falhou não repete a mesma versão.
+- **Trocar para** uma versão guardada (a que sai também é guardada). `server.json` e `data/` só voltam se você marcar a opção. Ficam guardadas `updates.keepVersions` versões (2 a 10, padrão 5).
+- A API de versões (`updates.apiBase`) só usa HTTPS; o endereço assinado do download nunca vai para o log.
+
+## Ajustes de reinício
+
+Exige `server.control`. **Reinícios** edita `schedule.restartTimes` (com dias da semana, se quiser), os avisos, **Pular se iniciou há menos de** horas, **Esperar o servidor esvaziar** com o limite (1 a 12 horas, padrão 2) e o limite de quedas em sequência (`server.crashLoop`: 5 quedas em 15 minutos param o reinício automático; o motivo aparece na Visão geral e **Iniciar** limpa). As mudanças valem na hora e são gravadas no `config.json` e na auditoria. Enquanto espera esvaziar, a Visão geral oferece **Aplicar agora** e **Parar de esperar**. O reinício é pulado se o servidor iniciou dentro das horas configuradas.
+
+## Diagnóstico
+
+Exige `diagnostics.view` (grau 3). Mostra a versão do Wardstone, o sistema, o tempo ligado, o disco livre, o estado das tarefas de fundo, as portas do jogo e do painel (livres com o servidor parado, respondendo com ele rodando), se o `server-token` está preenchido (nunca o valor), a conexão da bridge, conflitos de porta e comandos de firewall para Windows, `ufw` e `firewalld`. **Copiar para o suporte** não contém caminhos, usuários, IPs, tokens nem segredos.
+
+## Notificações
+
+Exige `notifications.manage` (grau 3). Tudo fica em `data/miojo-wardstone/notifications.json`; as mudanças são auditadas (nunca com o endereço de um webhook). Nada é enviado enquanto você não adicionar um webhook.
+
+**Webhooks da equipe.** Cole o endereço de um webhook do Discord (`https://discord.com/api/webhooks/<id>/<token>`, também as formas `ptb.`, `canary.` e `discordapp.com`; qualquer outro endereço é recusado), escolha um nome, o idioma das mensagens (English, Português, Español) e os eventos: queda do servidor, quedas em sequência, reinício (com o motivo: agenda diária, avulso, servidor esvaziou, prazo de espera ou manual), servidor parou, servidor no ar, atualização do ArcaneMP disponível, aplicada, com falha ou revertida, recorde de jogadores (no máximo 1 mensagem a cada 30 minutos), alerta disparado, alerta voltou ao normal e login bloqueado após falhas. **Testar** envia uma mensagem de exemplo. Até 10 webhooks. O endereço é guardado criptografado (AES-256-GCM com `master.key`) e depois só aparece mascarado (host e últimos 4 caracteres); deixe o campo vazio ao editar para mantê-lo. A mensagem traz o evento, o nome do servidor (**Nome do servidor nas mensagens**, vazio = "ArcaneMP") e alguns detalhes. Nunca traz configurações, chaves, IPs de jogadores nem saída do console. O botão **Abrir no painel** só aparece se `https.domain` ou `https.publicIp` estiver definido no `config.json`. Os envios esperam numa fila, respeitam os limites do Discord (`retry_after`) e tentam de novo com esperas crescentes; um webhook que falha nunca afeta o servidor do jogo nem o painel, e o último resultado aparece ao lado dele.
+
+**Regras de alerta.** Cada regra tem um liga/desliga, um limite, os minutos que a condição precisa durar e o intervalo mínimo em minutos entre dois avisos da mesma regra (padrão 30). A regra dispara uma vez e avisa que "voltou ao normal" depois que a condição some por 1 minuto. As regras usam as amostras que o Wardstone já coleta (a cada `samples.intervalSeconds`) e o estado delas fica só na memória.
+
+| Regra | Padrão | Observações |
+|---|---|---|
+| CPU do servidor acima de X % de um núcleo | 90 % por 5 min | processo do servidor do jogo |
+| Memória do servidor acima de X GB | 8 GB por 5 min | |
+| Tempo de script por tick acima de X ms | 30 ms por 3 min | precisa do [desempenho dos resources](#desempenho-dos-resources); a mensagem cita o resource, e vários resources acima do limite saem numa só mensagem com os 3 piores |
+| Memória da máquina em uso acima de X % | 90 % por 5 min | no Linux conta `MemAvailable` |
+| Espaço livre em disco abaixo de X GB | 5 GB por 1 min | cita só o disco (`C:` ou `/`), nunca uma pasta |
+
+**Mensagem pública de status.** Escolha um webhook *diferente*, o texto de como entrar (até 300 caracteres), o endereço que os jogadores usam, até 3 botões de link (só `https://`) e se mostra o número de jogadores. O Wardstone publica uma mensagem e a **edita** quando o servidor sobe, cai ou muda o número de jogadores (no máximo 1 vez por minuto e pelo menos a cada 5 minutos). Mostra **Offline** quando o painel é desligado normalmente; se o painel for encerrado à força, a mensagem fica no último estado. Só mostra o que você escolheu, nunca o endereço do painel. **Postar de novo embaixo** apaga a mensagem e publica outra; **Remover mensagem de status** apaga e esquece o webhook. Se alguém apagar a mensagem no Discord, uma nova é publicada.
+
+## Desempenho dos resources
+
+Exige `performance.view` (grau 1). Mostra quanto tempo de script cada resource gasta por tick do jogo, com uma tabela da última leitura e gráficos dos resources mais pesados (1 ou 6 horas; o histórico fica na memória por 6 horas).
+
+Os dados vêm do comando de console `resmon` do próprio servidor, **se o servidor tiver esse comando**. O Wardstone não presume isso: uma vez a cada início do servidor ele envia `help` em silêncio e procura `resmon` na resposta; só então envia `resmon` cerca de 1 vez por minuto e lê a tabela (é preciso uma coluna de resource e uma de ms por tick; memória e ticks lentos são usados se existirem; outras colunas são ignoradas). As respostas ficam fora da aba Console e do `server-console.log`; qualquer outra linha que o servidor tenha escrito nesse meio tempo é devolvida. A função fica **indisponível**, com o motivo, quando: o servidor foi iniciado fora do Wardstone (modo anexado ou de observação: o painel não lê o console dele), o servidor não tem o comando `resmon`, a resposta de `help` ou `resmon` não é reconhecida (3 tentativas falhas a desligam até o próximo início do servidor) ou o servidor está parado. Digitar na aba Console pausa uma leitura por instantes, e uma leitura espera enquanto você digita.
+
+## Jogadores
+
+Precisa da ponte. Mostra cada jogador com ID de rede, nome, ping e tempo online, e a contagem "N online de M". Busque por nome, identificador ou `#id`.
+
+| Ação | Grau mínimo (padrão) | Observações |
+|---|---|---|
+| Mensagem | 1 | Mensagem de chat para um jogador (até 300 caracteres) |
+| Expulsar | 2 | Desconecta o jogador. Você pode digitar o motivo que o jogador vê. Ele pode entrar de novo |
+| Anúncio | 2 | Mensagem de chat para todos (até 300 caracteres) |
+| IP e IDs de plataforma | 3 (`players.ip`) | As demais contas não veem o IP nem os IDs de Steam, Discord e Epic. |
+
+O cliente informa os IDs de plataforma. Eles não comprovam identidade. Quem foi expulso pode entrar de novo.
+
+## Resources
+
+Busque por nome ou marque **Com problema**. Cada item mostra versão, dependências e dependentes. Pelo log desde a inicialização, o painel indica se o resource está rodando, parado, falhou ao iniciar, caiu em execução ou não foi carregado. Abra os detalhes para consultar os logs relacionados. O último erro exige `logs.view`.
+
+1. Para achar pastas novas, use **Procurar novos (refresh)**. As ações exigem `resources.control` e um servidor em execução sob controle do painel.
+2. Confira quais dependentes também vão reiniciar. Depois de editar `package.json`, use `ensure`. O `restart` não relê o manifesto. Você também pode usar `stop` e `start` em um resource.
+3. Aguarde até 25 segundos pela confirmação. As ações ficam na auditoria. Só contas com `console` veem a saída do comando.
+
+## Gerenciar resources
+
+Além de `ensure`/`restart`/`stop`/`start`, o grau 3 pode **desligar um resource** e enviar um novo.
+
+- **Desligar** (`resources.control`) move `resources/<nome>` para `resources-disabled/<nome>`, ao lado de `resources/`; **Ligar** move de volta. O painel avisa quais resources dependem dele. O `miojo-wardstone` (a ponte) não pode ser desligado. Quando o Wardstone controla o jogo e ele está rodando, desligar envia antes `stop <nome>`, e ligar só move a pasta: use o botão **Carregar** (`ensure`) quando quiser. Caso contrário, a mudança vale no próximo reinício. Os resources desligados aparecem listados na página.
+- **Enviar um zip** (`resources.upload`, até 50 MB, 200 MB descompactado, 5000 arquivos). O zip deve ter uma pasta (ou `package.json` na raiz) cujo `package.json` tenha um `name` de até 64 caracteres `[a-z0-9_-]` igual ao da pasta. Caminhos absolutos, `..`, barras invertidas, links, dispositivos, nomes de stream (`:`), nomes reservados do Windows e nomes repetidos são recusados, e o CRC e os tamanhos são conferidos. Nada é carregado sozinho. Trocar um resource existente exige confirmação explícita e guarda a pasta antiga em `data/miojo-wardstone/resource-backups/` (as 5 últimas). O `miojo-wardstone` não pode ser substituído. O tempo limite de requisição do Wardstone é de 60 segundos, então um envio de 50 MB precisa de cerca de 7 Mbit/s.
+
+Um resource é código que roda no servidor do jogo: conceda `resources.upload` só a quem tem a sua confiança para acessar a máquina.
+
+## Configuração
+
+Exige `config.view` para ver e `config.edit` para alterar (ambas do grau 3). **As duas podem executar código nesta máquina** (um resource, um arquivo de dados ou uma variável de ambiente mudam o que o servidor do jogo executa): mantenha-as no grau 3.
+
+- O **server.json** é editado como JSON e validado antes de gravar: `port` deve ser um número de 1 a 65535 (texto é recusado), `maxplayers` de 1 a 128, e uma `password` com mais de 64 caracteres ASCII gera um aviso. O `"server-token"` **nunca** é exibido: a página só diz se ele está definido, e **Definir token** / **Remover token** são ações separadas, só de escrita (um token digitado no texto é recusado). A gravação é atômica e as 5 últimas versões ficam em `data/miojo-wardstone/config-backups/`. **As mudanças valem no próximo reinício do servidor.**
+- **data/*.json** na raiz do servidor: um nível de pasta, nomes `[a-z0-9_.-]+.json`, até 1 MB, sem links. O `data/miojo-wardstone` do próprio painel e qualquer coisa fora de `data/` não abrem. Arquivos com `mysql` no nome e valores em chaves que combinam com `password`, `secret`, `token` ou `key` aparecem mascarados; salvar sem mexer na máscara mantém o valor original.
+- **Variáveis do servidor**: nome, valor e a marca opcional de *segredo*, repassadas ao servidor do jogo na próxima vez que o Wardstone o iniciar. Valores secretos ficam criptografados na pasta de dados e nunca são exibidos de novo (só substituídos ou removidos). Os nomes seguem `[A-Z_][A-Z0-9_]{0,63}`; `MIOJO_WARDSTONE_*`, `NODE_*`, `LD_*`, `DYLD_*`, `PATH`, `SYSTEMROOT` e semelhantes são recusados.
+
+A auditoria registra qual arquivo ou variável mudou, nunca o conteúdo.
+
+## Atualização do Wardstone
+
+Exige `panel.update` (grau 3). O Wardstone consulta um feed a cada `updates.checkHours` horas (0 = nunca; **Verificar agora** sempre funciona) e mostra um aviso quando há versão mais nova. Se o feed não estiver publicado ou acessível, aparece só "feed indisponível".
+
+- `updates.panelFeed` (padrão `https://miojo.dev.br/wardstone/latest.json`; só HTTPS, HTTP simples apenas nesta máquina, para testes) responde `{"version","zip":{"win-x64","linux-x64"},"urgent","notes"}`. O feed não é confiável: só o zip é, porque o `SHA256SUMS` dele leva uma assinatura Ed25519 conferida com a chave embutida no Wardstone (a mesma checagem do `Wardstone.exe verify`) e o arquivo `VERSION` assinado precisa ser a versão anunciada e mais nova que a em execução. Regressões e a mesma versão são recusadas. **O feed ainda precisa ser publicado em miojo.dev.br.**
+- `updates.panelMode`: `off`, `notify` (padrão: avisa e espera o botão) ou `auto` (aplica sozinho com o servidor do jogo parado, ou no próximo reinício agendado).
+- A aplicação acontece **só com o servidor do jogo parado, ou no reinício agendado** (`auto`). Etapas: baixar, verificar, gravar o novo executável ao lado do atual, renomear o atual para `Wardstone.old.exe` (`wardstone.old` no Linux), colocar o novo no lugar, iniciá-lo separado do processo atual com os mesmos argumentos e pasta, encerrar o processo antigo (o servidor do jogo é parado de forma limpa antes). O novo processo espera o antigo terminar, apaga o `.old` e mantém parado um servidor que você tinha parado de propósito. Todos saem da sessão. Como o novo Wardstone roda separado, nenhuma janela de console aparece no Windows: use `Wardstone.exe stop` para pará-lo.
+- Uma falha antes da troca não altera nada. Se o novo Wardstone não iniciar, renomeie `Wardstone.old.exe` de volta para `Wardstone.exe` (apague antes o arquivo novo) e inicie-o.
+- Só o executável (SEA) que o próprio Wardstone iniciou consegue se atualizar. Com `node dist/painel.js` aparece "atualize manualmente".
+- CLI: `Wardstone.exe self-update --check` só consulta; `Wardstone.exe self-update` troca os arquivos com o Wardstone parado.
+
+## Logs
+
+Exige `logs.view` (grau 2). Mostra o arquivo de log do servidor (`server.logFile`). Um log muito grande é lido em partes de até 4 MB a cada 500 ms, então o estado dos resources pode levar alguns segundos para aparecer depois que você abre o painel. Linhas com mais de 16 KB são cortadas.
+
+- Filtre por texto, resource, categoria e nível (trace, debug, info, warning, error, critical).
+- **Ao vivo** acompanha as linhas novas conforme chegam. **Carregar mais antigas** volta no arquivo.
+- Se a aba estiver vazia, confira se `server.logFile` aponta para o arquivo certo.
+
+## Console
+
+Com `console`, você envia comandos do jogo ao processo filho ou à janela conectada no Windows. No modo de observação, só pode ler a saída.
+
+1. Digite um comando, por exemplo `status`, `ensure meu-resource` ou `refresh`.
+2. Clique em **Executar**. O painel mostra a resposta do servidor quando a saída silencia (até cerca de 2,5 segundos).
+
+- As palavras `quit`, `exit`, `stop` e `shutdown` são recusadas. Para parar ou reiniciar, use os botões da Visão geral.
+- Use até 500 caracteres por comando. Cada conta tem 30 requisições por minuto, compartilhadas entre comandos de console, ações de resources e controle do servidor.
+- Os comandos ficam na auditoria com o nome da sua conta. Nunca cole segredos.
+
+## Auditoria
+
+Exige `audit.view` (grau 3). Uma tabela de eventos do `data/miojo-wardstone/audit.jsonl`, do mais novo para o mais antigo, com data, conta, ação, alvo, detalhe e resultado. Filtre por conta, ação ou alvo.
+
+Consulte a configuração inicial, logins, bloqueios, saídas, comandos, quedas, reinícios, ações de resources, mensagens a jogadores, expulsões, anúncios e alterações de contas. Mudanças pela CLI aparecem como `cli:<usuário do sistema>`. A auditoria registra o texto dos comandos e das mensagens.
+
+## Contas
+
+Exige `accounts.manage` (grau 3). Lista as contas com grau, status, 2FA, se a senha é temporária e último login.
+
+| Ação | Resultado |
+|---|---|
+| **Nova conta** | Escolha o usuário, o nome de exibição e o grau. Envie a senha temporária por canal privado. Ela aparece uma vez, vence em 48 horas e precisa ser trocada no primeiro acesso. |
+| **Grau** | Muda o grau. As sessões da conta acabam |
+| **Nova senha** | Gera uma nova senha temporária (48 horas) e encerra as sessões da conta |
+| **Zerar 2FA** | Remove o 2FA da conta. A pessoa pode configurar de novo |
+| **Desativar / Ativar** | Uma conta desativada não entra e suas sessões acabam |
+| **Remover** | Apaga a conta. A auditoria mantém as ações passadas dela |
+
+O usuário deve ter de 3 a 32 caracteres. Comece com letra minúscula ou número e use `a-z`, `0-9`, `.`, `_` ou `-`. Você pode criar ou promover contas até o seu grau. Só pode administrar contas **abaixo** do seu grau. Quando alguém atingir seu grau, use a CLI local para novas alterações. Para a sua conta, use **Minha conta**.
+
+## Minha conta
+
+Toda conta tem esta página. Ela mostra seu grau, suas permissões e a conexão (HTTPS ou não).
+
+- **Trocar senha.** Pede a senha atual. Encerra as suas outras sessões.
+- **2FA.** Veja abaixo.
+- **Sair.**
+
+## Verificação em duas etapas (2FA)
+
+O app autenticador é obrigatório a partir de `security.require2faMinGrade` (padrão 3) ou para todos com `security.require2fa` ativado.
+
+1. Siga as instruções ao entrar ou abra **Minha conta → Configurar 2FA**.
+2. Cadastre a chave exibida no app autenticador como uma conta baseada em tempo. No celular, o link abre o app.
+3. Informe os seis dígitos e clique em **Ativar**. Isso encerra suas outras sessões. Se o painel recusar o código, ajuste o relógio do celular e tente o próximo.
+
+Quando o uso é opcional, **Desligar 2FA** exige a senha atual. Se perder o celular, alguém de grau superior com acesso às contas pode usar **Contas → Zerar 2FA**. Se você for de grau 3 ou ninguém puder ajudar, rode `Wardstone.exe account 2fa-reset <user>` na máquina do servidor, entre e configure o app de novo.
+
+## Linha de comando (CLI)
+
+Abra o Prompt de Comando na pasta do servidor, ao lado do executável. No PowerShell, use `.\Wardstone.exe`. No Linux, troque `Wardstone.exe` por `./wardstone`. Use a mesma conta do sistema e a mesma pasta de dados do painel. Os comandos de conta funcionam com o painel aberto. Substitua os campos entre sinais de menor e maior pelos seus valores. O nome entre colchetes é opcional.
+
+| Comando | Efeito |
+|---|---|
+| `Wardstone.exe account create <user> <grade 1-3> [name]` | Cria a conta e mostra a senha temporária de 48 horas |
+| `Wardstone.exe account list` | Lista graus, situação, 2FA e último login |
+| `Wardstone.exe account password <user>` | Gera outra senha temporária e encerra as sessões |
+| `Wardstone.exe account 2fa-reset <user>` | Remove o 2FA para a pessoa configurar de novo |
+| `Wardstone.exe account grade <user> <grade>` | Define grau 1, 2 ou 3 |
+| `Wardstone.exe account disable <user>` | Bloqueia o login e encerra as sessões |
+| `Wardstone.exe account enable <user>` | Devolve o acesso |
+| `Wardstone.exe account remove <user>` | Apaga a conta |
+| `Wardstone.exe account help` | Mostra a ajuda |
+| `Wardstone.exe stop` | Encerra este painel e o processo filho. Um jogo iniciado por fora continua rodando. |
+| `Wardstone.exe verify <zip or folder>` | Confere a assinatura e os hashes da versão. Use o ZIP ou uma pasta só com os arquivos extraídos. |
+| `Wardstone.exe self-update [--check]` | Procura uma atualização do Wardstone (`--check`) ou a aplica, com o painel parado |
+| `Wardstone.exe --version` | Mostra a versão |
+
+Por exemplo, `Wardstone.exe account create maria 2 Maria Silva` cria uma conta de grau 2. No Linux, `./wardstone account list` mostra o resultado.
+
+## Solução de problemas
+
+Os arquivos do painel citados abaixo ficam em `data/miojo-wardstone/`.
+
+| Problema | O que conferir |
+|---|---|
+| Perdi a senha ou o código inicial | Rode `Wardstone.exe account password <user>`. Se ainda não houver conta, consulte o código atual em `setup-code.txt`. |
+| Login recusado | Aguarde o prazo de `login.lockMinutes` (padrão de 15 minutos). Um navegador conhecido ainda pode tentar entrar durante o bloqueio da conta. O bloqueio por IP continua valendo. Redefinir a senha invalida o reconhecimento do navegador. |
+| A sessão acabou | Veja `session.idleMinutes` e `session.maxHours`. A atualização em segundo plano não conta como atividade. Reiniciar o painel encerra todas as sessões. |
+| `accounts_busy` | Outra atualização está usando o arquivo de contas. Aguarde alguns segundos e tente de novo. |
+| `cannot listen` ou aviso de certificado | Confira se a porta `40130` está livre. Para o HTTPS, confira a porta TCP 80, o endereço e o [guia de instalação](instalacao.md). |
+| `Unknown host` ou `Request origin not recognised` | Confira `allowedHosts` e o host, a porta e o protocolo originais repassados pelo proxy. |
+| `cannot start: config` | Corrija o campo indicado em `panel.log`. Confira o JSON, o IP de `bind`, os dois caminhos TLS, `https`, `security` e os graus inteiros de 1 a 3 em `permissions`. Reinicie o painel após editar. |
+| Falha ao tornar a pasta privada | Use uma pasta em NTFS ou ext4 que pertença à conta do serviço. Confira as permissões. |
+| O jogo não inicia | Confira o executável ao lado do Wardstone, depois `panel.log` e `server-console.log`. Após `server.autoRestartMaxPerHour` tentativas, use **Iniciar**. |
+| Jogadores indisponíveis | Confira se o jogo e o `miojo-wardstone` estão rodando. Veja o log do jogo e confira se os dois lados usam a mesma `bridge.port` (padrão 40131). Reinicie ambos se mudar a porta. |
+| Console travado no Windows | Pressione Esc na janela do jogo para sair da seleção de texto. |
+| Gráficos vazios ou reinício ausente | Aguarde as primeiras amostras. Reiniciar o painel apaga os agendamentos avulsos. |
