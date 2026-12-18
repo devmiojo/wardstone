@@ -1,6 +1,6 @@
 # Wardstone by miojo.dev.br
 
-Wardstone is a free web panel for [ArcaneMP](https://docs.arcane.mp), the multiplayer mod for Hogwarts Legacy. Start Wardstone and it runs the game server for you. From a browser you can monitor performance and player statistics, schedule restarts, use the console, manage resources and players (profile, history, notes, bans, whitelist and, with HMP Foundations, inventory and Galleons), review the audit trail and give staff separate accounts.
+Wardstone is a free web panel for [ArcaneMP](https://docs.arcane.mp), the multiplayer mod for Hogwarts Legacy. Start Wardstone and it runs the game server for you. From a browser you can monitor performance and player statistics, schedule restarts, use the console, manage resources and players (profile, history, notes, bans, whitelist and, with HMP Foundations, inventory and Galleons), review the audit trail and give staff separate accounts. The panel, Discord alerts and in-game messages are available in 12 languages: English, Português (Brasil), Español, Deutsch, Nederlands, Français, Italiano, Magyar, Polski, ไทย, Türkçe and Norsk. The guides below are in English, Portuguese and Spanish.
 
 ## Quick start
 
