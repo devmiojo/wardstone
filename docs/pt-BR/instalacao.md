@@ -87,6 +87,20 @@ Para iniciar sem intervenção, use uma conta comum dedicada. Se rodar como Admi
 - **Agendador de Tarefas do Windows.** Crie uma tarefa para a inicialização do sistema. Informe o caminho completo de `Wardstone.exe` e a pasta do servidor em **Iniciar em**. Deixe desmarcada a execução com privilégios mais altos.
 - **systemd no Linux.** Em `User=`, informe a conta do servidor, em `WorkingDirectory=`, a pasta dele, e em `ExecStart=`, o caminho absoluto de `wardstone`. Use `Restart=on-failure` e `TimeoutStopSec=` maior que `server.stopTimeoutSeconds` (30 segundos por padrão). Para usar a porta 80, `AmbientCapabilities=CAP_NET_BIND_SERVICE` é uma alternativa ao `setcap`.
 
+## Jogadores e moderação
+
+O histórico de jogadores, os banimentos e o inventário (veja o [guia de uso](guia-de-uso.md#jogadores)) dependem da ponte 0.3.0 ou mais nova. Ao atualizar o Wardstone, ele instala a ponte nova; reinicie o servidor do jogo (ou use `ensure miojo-wardstone`) para carregá-la. Os padrões ficam na seção `players` de `config.json`, lida ao iniciar o painel:
+
+```json
+"players": {
+  "retentionDays": 90,
+  "limits": { "maxItemAmount": 1000, "maxMoney": 100000, "confirmAbove": 1000 },
+  "bans": { "matchReportedIds": true }
+}
+```
+
+Informe na política de privacidade do servidor o que o painel guarda e por quanto tempo (`retentionDays`).
+
 ## Atualização e backup
 
 1. Verifique o novo ZIP, avise os jogadores e pare o jogo e o Wardstone. Consulte os [comandos e as opções de recuperação](guia-de-uso.md).

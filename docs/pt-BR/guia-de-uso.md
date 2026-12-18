@@ -10,9 +10,9 @@ O campo `permissions` de `data/miojo-wardstone/config.json` define o grau mínim
 
 | Grau | Acesso padrão |
 |---|---|
-| 1 | Ver jogadores, resources e o desempenho dos resources e enviar mensagem a um jogador |
-| 2 | Expulsar, fazer anúncios e ler logs |
-| 3 | Usar o console, controlar o servidor e os resources, ver IPs e IDs de plataforma, consultar a auditoria, gerenciar as notificações e administrar graus inferiores. **Atenção:** `config.view`, `config.edit`, `resources.upload` e `panel.update` são do grau 3 e, na prática, permitem executar código na máquina (veja Configuração e Atualização do Wardstone) |
+| 1 | Ver jogadores (com os IDs informados pelo cliente) e a ficha deles, resources e o desempenho dos resources e enviar mensagem a um jogador |
+| 2 | Advertir e expulsar, fazer anúncios, ler logs, ver o histórico de jogadores, escrever notas, banir e desbanir, gerenciar a whitelist e ver inventário e Galeões |
+| 3 | Usar o console, controlar o servidor e os resources, ver IPs, dar e tirar itens e Galeões, consultar a auditoria, gerenciar as notificações e administrar graus inferiores. **Atenção:** `config.view`, `config.edit`, `resources.upload` e `panel.update` são do grau 3 e, na prática, permitem executar código na máquina (veja Configuração e Atualização do Wardstone) |
 
 ## Visão geral
 
@@ -86,16 +86,75 @@ Os dados vêm do comando de console `resmon` do próprio servidor, **se o servid
 
 ## Jogadores
 
-Precisa da ponte. Mostra cada jogador com ID de rede, nome, ping e tempo online, e a contagem "N online de M". Busque por nome, identificador ou `#id`.
+Precisa da ponte. Mostra cada jogador com ID de rede, nome, ping e tempo online, e a contagem "N online de M". Busque por nome, identificador ou `#id`. Clique no nome para abrir a **ficha do jogador**.
 
 | Ação | Grau mínimo (padrão) | Observações |
 |---|---|---|
-| Mensagem | 1 | Mensagem de chat para um jogador (até 300 caracteres) |
-| Expulsar | 2 | Desconecta o jogador. Você pode digitar o motivo que o jogador vê. Ele pode entrar de novo |
+| Mensagem | 1 (`players.message`) | Mensagem de chat para um jogador (até 300 caracteres) |
+| Advertir | 2 (`players.kick`) | Mensagem de chat em vermelho com o motivo (obrigatório), registrada na ficha. Com a ponte 0.2.0 vira uma mensagem comum |
+| Expulsar | 2 (`players.kick`) | Desconecta o jogador. Você pode digitar o motivo que o jogador vê. Ele pode entrar de novo. Fica registrado na ficha |
 | Anúncio | 2 | Mensagem de chat para todos (até 300 caracteres) |
-| IP e IDs de plataforma | 3 (`players.ip`) | As demais contas não veem o IP nem os IDs de Steam, Discord e Epic. |
+| IP | 3 (`players.ip`) | As demais contas não veem o IP, nem na lista nem nos IPs já usados da ficha |
 
-O cliente informa os IDs de plataforma. Eles não comprovam identidade. Quem foi expulso pode entrar de novo.
+Só o `accountId` do ArcaneMP é comprovado pelo jogo. Os IDs de Steam, Discord, Epic e de hardware são **informados pelo cliente** e não comprovam identidade; a ficha os marca assim.
+
+### Ficha do jogador
+
+Nome, `accountId`, IDs informados pelo cliente, ping e IP (se online), personagem ativo (com o Foundations), primeiro e último acesso, tempo total, sessões, nomes e IPs já usados, entradas recusadas, punições, banimentos e notas. O histórico, as punições e as notas exigem `players.history` e `players.notes` (grau 2).
+
+**Discord.** Com um ID de Discord, a ficha mostra o link do perfil e a data de criação da conta (calculada a partir do ID). Para ver também o nome e o avatar, cadastre um token de bot do Discord em **Moderação → Consulta ao Discord e limites** (grau 3, `config.edit`). O token fica criptografado em `players.json`, nunca é mostrado de novo nem vai para a auditoria. As consultas ficam em cache por 24 horas e saem no máximo uma por segundo.
+
+**Ponte antiga.** Se o resource `miojo-wardstone` for anterior à 0.3.0, a lista e a ficha avisam **atualize o resource**. Lista, mensagem e expulsão continuam funcionando; o histórico passa a ser guardado pelo nome. O Wardstone instala a ponte nova ao iniciar; ela entra em uso quando o servidor do jogo reiniciar (ou com `ensure miojo-wardstone`).
+
+### Histórico e moderação
+
+A página **Moderação** (grau 2, `players.history`) busca jogadores por nome atual ou antigo, `accountId`, ID do Discord ou da Steam, inclusive offline, e lista os banimentos e a whitelist.
+
+O histórico vem do diário da ponte (entradas, saídas e entradas recusadas) e da lista de jogadores lida a cada 2 segundos. A ponte guarda até 2000 eventos na memória: se o painel ficar parado e o resource reiniciar nesse intervalo, as sessões desse período se perdem.
+
+**Notas** (grau 2, `players.notes`): até 1000 caracteres, 100 por jogador, visíveis só para a equipe e registradas na auditoria.
+
+**Banimentos** (grau 2, `players.ban`):
+
+- O motivo é obrigatório (até 300 caracteres). Escolha a duração em horas (1 a 87600) ou permanente. Desbanir também pede motivo.
+- O painel envia a lista à ponte, que guarda uma cópia em `data/miojo-wardstone/bridge-moderation.json` e recusa a entrada no `playerConnecting`, **mesmo com o painel desligado**. Quem já está online é desconectado na hora. A página mostra se a ponte já recebeu a lista atual.
+- Correspondência: o `accountId` sempre vale. Os IDs de Steam e Discord valem se `players.bans.matchReportedIds` for `true` (padrão); como são informados pelo cliente, use `false` para banir só pelo `accountId`. Os IDs de hardware e Epic só valem em banimentos sem nenhum dos outros. O IP nunca é usado.
+- Com a ponte 0.2.0 não há lista na ponte: banir só desconecta o jogador agora, e ele pode voltar até a ponte ser atualizada.
+- **Por que não o `hmp-admin`:** a API de banimento dele exige um administrador dentro do jogo como autor, e o painel não é um jogador. Os banimentos do `hmp-admin` continuam valendo à parte; os do Wardstone não aparecem no `/admin` do jogo, nem o contrário.
+
+**Whitelist** (grau 2, `players.ban`): ligue ou desligue em **Moderação**. Adicione um jogador do histórico ou um `accountId`, ID da Steam ou do Discord. Com ela ligada, quem não está na lista é recusado ao entrar, e quem está online fora dela é desconectado.
+
+### Inventário e Galeões
+
+| Ação | Grau mínimo (padrão) |
+|---|---|
+| Ver inventário, bolsa e banco | 2 (`players.inventory.view`) |
+| Dar e tirar itens | 3 (`players.inventory.edit`) |
+| Dar e tirar Galeões (bolsa ou banco) | 3 (`players.money`) |
+
+A ponte detecta o que está rodando no servidor:
+
+| Modo | Quando | O que dá para fazer |
+|---|---|---|
+| Foundations | `hmp-core` e `hmp-inventory` rodando | Itens persistentes do `hmp-inventory`, por personagem, também offline (só os itens próprios do pack: itens do jogo e Galeões da bolsa exigem o personagem online). Com o `hmp-banking`: saldo, extrato, crédito e débito na conta pessoal do personagem (criada se não existir) |
+| Nativo | sem `hmp-inventory` | Inventário do próprio ArcaneMP, **só com o jogador online**. Ele pertence à conexão e é apagado quando o jogador sai; o painel avisa. Para guardar itens, instale o HMP Foundations |
+| Indisponível | `hmp-inventory` sem `hmp-core` | Nada: o modo nativo nunca mexe num inventário que o `hmp-inventory` controla |
+
+- O nome do item é conferido pela ponte (catálogo do `hmp-inventory` ou do jogo); o campo sugere itens enquanto você digita.
+- O motivo é obrigatório. Os limites por operação são `players.limits.maxItemAmount` (padrão 1000) e `players.limits.maxMoney` (padrão 100000); acima de `players.limits.confirmAbove` (padrão 1000) o painel pede confirmação.
+- Cada operação leva uma referência única `wardstone:<uuid>`. Reenviar a mesma operação (por exemplo, depois de uma falha de rede) não aplica duas vezes.
+- Tudo vai para a auditoria. Em **Notificações**, os eventos `ban`, `unban`, `money` e `item` avisam a equipe no Discord com o nome do jogador, quem agiu e o motivo (nunca IP ou IDs).
+
+### Limitações
+
+- Os IDs de Steam, Discord, Epic e hardware vêm do cliente e podem ser falsificados.
+- A advertência é uma mensagem de chat: o ArcaneMP não tem aviso em tela pelo servidor.
+- Inventário offline só no modo Foundations e só para itens do `hmp-inventory`.
+- Não há teleporte, cura nem congelamento pelo painel.
+
+### Retenção (LGPD)
+
+`players.retentionDays` (padrão 90, de 1 a 3650) define por quanto tempo o histórico fica guardado. Jogadores não vistos nesse prazo são apagados, a não ser que tenham banimento ativo ou estejam na whitelist; nos demais, sessões e IPs mais antigos saem. Banimentos encerrados há mais tempo também. A limpeza roda ao iniciar o painel e continuamente enquanto ele roda. Informe na política de privacidade do servidor que o painel guarda nome, IDs, IPs e horários de acesso, e por quanto tempo.
 
 ## Resources
 

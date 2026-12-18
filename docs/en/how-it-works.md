@@ -22,7 +22,7 @@ Stopping Wardstone leaves an externally started game running. Stopping the game 
 
 - **Resources and logs.** Wardstone reads `package.json` in each resource and follows `logs/hogwarts-mp.log` (`server.logFile`) for state changes and errors. It controls resources through the game console.
 - **Resource performance.** Only if the server has a `resmon` command, read from its console (see [Using Wardstone](usage.md#resource-performance)).
-- **Players and world.** The server-only bridge supplies players, chat, kicks, world time, weather and script lag. Without it, these features and restart warnings are unavailable. The panel can still measure process memory and CPU.
+- **Players and world.** The server-only bridge supplies players, chat, kicks, world time, weather and script lag. Since 0.3.0 it also keeps a journal of joins and leaves, enforces bans and the whitelist in `playerConnecting` and, when HMP Foundations runs, reads characters, inventories and bank accounts. Without it, these features and restart warnings are unavailable. The panel can still measure process memory and CPU.
 - **Local connections.** The bridge listens on `127.0.0.1:40131` by default. A child receives the key through its environment. A server started directly uses `bridge.key` from the private folder. Requests are signed with HMAC-SHA256 and accepted only once within 30 seconds. Replies carry a signed proof. The shared key never travels over HTTP. The local panel control port uses the same checks.
 
 ## Private data
@@ -37,6 +37,8 @@ Each server needs its own ports and `data/miojo-wardstone/` folder (`MIOJO_WARDS
 | `bridge.key`, `panel.lock` | Shared signing key and running panel information |
 | `https/` | ACME account, certificates and encrypted keys |
 | `notifications.json` | Staff webhooks and the status webhook (addresses encrypted), alert rules, the status message id |
+| `players.json` | Player history (names, IDs, IPs, sessions), notes, bans, whitelist and the Discord bot token (encrypted), erased per `players.retentionDays` |
+| `bridge-moderation.json` | The copy of bans and whitelist the bridge uses even while the panel is down |
 | `audit.jsonl`, `samples/` | Action history and chart samples |
 | `panel.log`, `server-console.log` | Panel diagnostics and recorded game console |
 
@@ -53,7 +55,8 @@ Each server needs its own ports and `data/miojo-wardstone/` folder (`MIOJO_WARDS
 
 Wardstone makes only these outgoing connections, all over HTTPS and only when the feature is in use:
 
-- **Discord webhooks** (`discord.com`, `ptb.`/`canary.` and `discordapp.com`), only after you add one under **Notifications**: the event messages for your staff and the public status message. They carry the event, the server name you chose, player counts and a few details such as the version, a resource name or a drive letter (`C:` or `/`). They never carry `config.json`, keys, session or webhook addresses, player IPs or identifiers, chat or console output. Link buttons come only from what you typed. The webhook address itself is stored encrypted and is sent only to Discord.
+- **Discord webhooks** (`discord.com`, `ptb.`/`canary.` and `discordapp.com`), only after you add one under **Notifications**: the event messages for your staff and the public status message. They carry the event, the server name you chose, player counts and a few details such as the version, a resource name or a drive letter (`C:` or `/`). They never carry `config.json`, keys, session or webhook addresses, player IPs or identifiers, chat or console output. Moderation events carry the player name, who acted and the reason. Link buttons come only from what you typed. The webhook address itself is stored encrypted and is sent only to Discord.
+- **Discord API** (`discord.com/api/v10/users/<id>` and `cdn.discordapp.com`), only if you store a bot token under **Moderation**: when a profile with a Discord ID is opened, to show the name and avatar. It carries only that ID and the token.
 - **MafiaHub release API** and its download storage, for the ArcaneMP update check and updates.
 - **Wardstone update feed** (`updates.panelFeed`, `miojo.dev.br` by default) and the download address it announces, to check for and fetch a new Wardstone. Turn it off with `updates.panelMode: "off"`.
 - **Let's Encrypt**, for the certificate (`https.mode: "auto"`).

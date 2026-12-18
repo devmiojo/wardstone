@@ -87,6 +87,20 @@ For unattended startup, use a dedicated ordinary account. Wardstone logs a warni
 - **Windows Task Scheduler.** Create a startup task that runs the full path to `Wardstone.exe` with the server folder in **Start in**. Leave highest privileges off.
 - **Linux systemd.** Set `User=` to the server account, `WorkingDirectory=` to the server folder and `ExecStart=` to the absolute path of `wardstone`. Use `Restart=on-failure` and `TimeoutStopSec=` longer than `server.stopTimeoutSeconds` (30 seconds by default). `AmbientCapabilities=CAP_NET_BIND_SERVICE` can grant port 80 access instead of `setcap`.
 
+## Players and moderation
+
+The player history, bans and inventory (see the [usage guide](usage.md#players)) need bridge 0.3.0 or newer. Updating Wardstone installs the new bridge; restart the game server (or run `ensure miojo-wardstone`) to load it. The defaults sit in the `players` section of `config.json`, read when the panel starts:
+
+```json
+"players": {
+  "retentionDays": 90,
+  "limits": { "maxItemAmount": 1000, "maxMoney": 100000, "confirmAbove": 1000 },
+  "bans": { "matchReportedIds": true }
+}
+```
+
+Tell players in the server's privacy policy what the panel keeps and for how long (`retentionDays`).
+
 ## Updates and backups
 
 1. Verify the new ZIP, warn players and stop the game and Wardstone. See [commands and recovery](usage.md).

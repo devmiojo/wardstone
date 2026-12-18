@@ -22,7 +22,7 @@ Si detienes Wardstone, el juego que iniciaste por tu cuenta sigue en marcha. Si 
 
 - **Resources y registros.** Wardstone lee el `package.json` de cada resource y consulta `logs/hogwarts-mp.log` (`server.logFile`) para detectar cambios de estado y errores. Controla los resources mediante la consola del juego.
 - **Rendimiento de resources.** Solo si el servidor tiene el comando `resmon`, leído de su consola (mira la [guía de uso](guia-de-uso.md#rendimiento-de-resources)).
-- **Jugadores y mundo.** El puente se ejecuta solo en el servidor. Proporciona la lista de jugadores, el chat, las expulsiones, la hora, el clima y el retraso de los scripts. Sin el puente, estas funciones y los avisos de reinicio quedan fuera de servicio. El panel aún puede medir la memoria y la CPU del proceso.
+- **Jugadores y mundo.** El puente se ejecuta solo en el servidor. Proporciona la lista de jugadores, el chat, las expulsiones, la hora, el clima y el retraso de los scripts. Desde la 0.3.0 también lleva un diario de entradas y salidas, aplica los baneos y la whitelist en `playerConnecting` y, si HMP Foundations está en ejecución, consulta personajes, inventarios y cuentas bancarias. Sin el puente, estas funciones y los avisos de reinicio quedan fuera de servicio. El panel aún puede medir la memoria y la CPU del proceso.
 - **Conexiones locales.** El puente escucha en `127.0.0.1:40131` por defecto. El proceso hijo recibe la clave mediante una variable de entorno. El servidor que inicias directamente usa `bridge.key` de la carpeta privada. Cada solicitud lleva una firma HMAC-SHA256 y solo se acepta una vez en 30 segundos. La respuesta incluye una prueba firmada. La clave compartida nunca viaja por HTTP. El puerto local de control del panel usa las mismas comprobaciones.
 
 ## Datos privados
@@ -37,6 +37,8 @@ Cada servidor necesita sus propios puertos y su carpeta `data/miojo-wardstone/`.
 | `bridge.key`, `panel.lock` | Clave compartida de firma e información del panel en ejecución |
 | `https/` | Cuenta ACME, certificados y claves cifradas |
 | `notifications.json` | Webhooks del equipo y de estado (direcciones cifradas), reglas de alerta, id del mensaje de estado |
+| `players.json` | Historial de jugadores (nombres, identificadores, IP, sesiones), notas, baneos, whitelist y el token del bot de Discord (cifrado), borrados según `players.retentionDays` |
+| `bridge-moderation.json` | Copia de los baneos y la whitelist que usa el puente incluso con el panel apagado |
 | `audit.jsonl`, `samples/` | Historial de acciones y muestras de los gráficos |
 | `panel.log`, `server-console.log` | Diagnóstico del panel y registro de la consola del juego |
 
@@ -53,7 +55,8 @@ Cada servidor necesita sus propios puertos y su carpeta `data/miojo-wardstone/`.
 
 Wardstone solo hace estas conexiones de salida, todas por HTTPS y solo cuando la función está en uso:
 
-- **Webhooks de Discord** (`discord.com`, `ptb.`/`canary.` y `discordapp.com`), solo después de que añadas uno en **Notificaciones**: los mensajes de eventos para el equipo y el mensaje público de estado. Llevan el evento, el nombre del servidor que elegiste, conteos de jugadores y algunos detalles como la versión, el nombre de un resource o la letra de un disco (`C:` o `/`). Nunca llevan `config.json`, claves, sesiones ni direcciones de webhook, IP o identificadores de jugadores, chat ni salida de la consola. Los botones de enlace vienen solo de lo que escribiste. La dirección del webhook se guarda cifrada y solo se envía a Discord.
+- **Webhooks de Discord** (`discord.com`, `ptb.`/`canary.` y `discordapp.com`), solo después de que añadas uno en **Notificaciones**: los mensajes de eventos para el equipo y el mensaje público de estado. Llevan el evento, el nombre del servidor que elegiste, conteos de jugadores y algunos detalles como la versión, el nombre de un resource o la letra de un disco (`C:` o `/`). Nunca llevan `config.json`, claves, sesiones ni direcciones de webhook, IP o identificadores de jugadores, chat ni salida de la consola. Los eventos de moderación llevan el nombre del jugador, quién actuó y el motivo. Los botones de enlace vienen solo de lo que escribiste. La dirección del webhook se guarda cifrada y solo se envía a Discord.
+- **API de Discord** (`discord.com/api/v10/users/<id>` y `cdn.discordapp.com`), solo si guardas un token de bot en **Moderación**: al abrir la ficha de un jugador con ID de Discord, para mostrar el nombre y el avatar. Solo lleva ese ID y el token.
 - **API de releases de MafiaHub** y su almacenamiento de descargas, para comprobar y aplicar actualizaciones de ArcaneMP.
 - **Feed de actualización de Wardstone** (`updates.panelFeed`, `miojo.dev.br` por defecto) y la dirección de descarga que anuncia, para comprobar y descargar un Wardstone nuevo. Desactívalo con `updates.panelMode: "off"`.
 - **Let's Encrypt**, para el certificado (`https.mode: "auto"`).

@@ -10,9 +10,9 @@ Choose English, Português (Brasil) or Español under **Language**. See [setup](
 
 | Grade | Default access |
 |---|---|
-| 1 | View players, resources and resource performance, message one player |
-| 2 | Kick, announce and read logs |
-| 3 | Use the console, control the server and resources, see IPs and platform IDs, review audits, manage notifications and manage lower grades. **Warning:** `config.view`, `config.edit`, `resources.upload` and `panel.update` are grade 3 and, in practice, let the holder run code on the machine (see Configuration and Wardstone update) |
+| 1 | View players (with client-reported IDs) and their profiles, resources and resource performance, message one player |
+| 2 | Warn and kick, announce, read logs, view the player history, write notes, ban and unban, manage the whitelist and view inventories and Galleons |
+| 3 | Use the console, control the server and resources, see IPs, give and remove items and Galleons, review audits, manage notifications and manage lower grades. **Warning:** `config.view`, `config.edit`, `resources.upload` and `panel.update` are grade 3 and, in practice, let the holder run code on the machine (see Configuration and Wardstone update) |
 
 ## Overview
 
@@ -86,16 +86,75 @@ The data comes from the server's own `resmon` console command, **if the server h
 
 ## Players
 
-Needs the bridge. Shows each player with network ID, name, ping and time online, and the count "N online of M". Search by name, identifier or `#id`.
+Needs the bridge. Shows each player with network ID, name, ping and time online, and the count "N online of M". Search by name, identifier or `#id`. Click a name to open the **player profile**.
 
 | Action | Minimum grade (default) | Notes |
 |---|---|---|
-| Message | 1 | Chat message to one player (up to 300 characters) |
-| Kick | 2 | Disconnects the player. You can type the reason the player sees. The player can join again |
+| Message | 1 (`players.message`) | Chat message to one player (up to 300 characters) |
+| Warn | 2 (`players.kick`) | Red chat message with the reason (required), recorded in the profile. With a 0.2.0 bridge it is sent as a plain message |
+| Kick | 2 (`players.kick`) | Disconnects the player. You can type the reason the player sees. The player can join again. Recorded in the profile |
 | Announce | 2 | Chat message to everyone (up to 300 characters) |
-| IP and platform IDs | 3 (`players.ip`) | Other accounts see neither the IP nor the Steam, Discord and Epic IDs. |
+| IP | 3 (`players.ip`) | Other accounts see the IP neither in the list nor in the profile's past IPs |
 
-The client supplies platform IDs. They do not prove identity. A kick allows the player to reconnect.
+Only the ArcaneMP `accountId` is proven by the game. Steam, Discord, Epic and hardware IDs are **reported by the client** and do not prove identity; the profile labels them so.
+
+### Player profile
+
+Name, `accountId`, client-reported IDs, ping and IP (when online), active character (with Foundations), first and last seen, total time, sessions, past names and IPs, refused joins, punishments, bans and notes. History, punishments and notes need `players.history` and `players.notes` (grade 2).
+
+**Discord.** With a Discord ID, the profile shows the profile link and the account creation date (worked out from the ID). To also see the name and avatar, store a Discord bot token under **Moderation → Discord lookup and limits** (grade 3, `config.edit`). The token is encrypted in `players.json`, never shown again and never written to the audit trail. Lookups are cached for 24 hours and sent at most once per second.
+
+**Older bridge.** When the `miojo-wardstone` resource is older than 0.3.0, the list and the profile say **update the resource**. List, message and kick keep working; the history is then keyed by name. Wardstone installs the new bridge when it starts; it is used once the game server restarts (or after `ensure miojo-wardstone`).
+
+### History and moderation
+
+The **Moderation** page (grade 2, `players.history`) searches players by current or past name, `accountId`, Discord or Steam ID, offline ones included, and lists the bans and the whitelist.
+
+The history comes from the bridge's journal (joins, leaves and refused joins) and from the player list read every 2 seconds. The bridge keeps up to 2000 events in memory: if the panel is down and the resource restarts meanwhile, the sessions of that period are lost.
+
+**Notes** (grade 2, `players.notes`): up to 1000 characters, 100 per player, seen by staff only and recorded in the audit trail.
+
+**Bans** (grade 2, `players.ban`):
+
+- The reason is required (up to 300 characters). Pick a duration in hours (1 to 87600) or permanent. Unbanning also needs a reason.
+- The panel sends the list to the bridge, which keeps a copy in `data/miojo-wardstone/bridge-moderation.json` and refuses the join in `playerConnecting`, **even while the panel is down**. A banned player who is online is disconnected at once. The page shows whether the bridge already holds the current list.
+- Matching: the `accountId` always counts. Steam and Discord IDs count when `players.bans.matchReportedIds` is `true` (default); since the client reports them, set `false` to ban by `accountId` only. Hardware and Epic IDs count only on bans that have none of the others. The IP is never used.
+- With a 0.2.0 bridge there is no list on the bridge: a ban only disconnects the player now, and they can come back until the bridge is updated.
+- **Why not `hmp-admin`:** its ban API needs an in-game administrator as the author, and the panel is not a player. `hmp-admin` bans keep working on their own; Wardstone bans do not show in the in-game `/admin`, nor the other way round.
+
+**Whitelist** (grade 2, `players.ban`): turn it on or off under **Moderation**. Add a player from the history, or an `accountId`, Steam or Discord ID. While it is on, anyone not listed is refused on join, and anyone online who is not listed is disconnected.
+
+### Inventory and Galleons
+
+| Action | Minimum grade (default) |
+|---|---|
+| View inventory, purse and bank | 2 (`players.inventory.view`) |
+| Give and remove items | 3 (`players.inventory.edit`) |
+| Give and remove Galleons (purse or bank) | 3 (`players.money`) |
+
+The bridge detects what runs on the server:
+
+| Mode | When | What you can do |
+|---|---|---|
+| Foundations | `hmp-core` and `hmp-inventory` running | Persistent `hmp-inventory` items per character, offline too (only the pack's own items: game items and purse Galleons need the character online). With `hmp-banking`: balance, statement, credit and debit on the character's personal account (created if missing) |
+| Native | no `hmp-inventory` | ArcaneMP's own inventory, **online players only**. It belongs to the connection and is erased when the player leaves; the panel warns about it. Install HMP Foundations to keep items |
+| Unavailable | `hmp-inventory` without `hmp-core` | Nothing: native mode never touches an inventory that `hmp-inventory` controls |
+
+- The bridge checks the item name (the `hmp-inventory` or game catalogue); the field suggests items as you type.
+- The reason is required. Per-operation limits are `players.limits.maxItemAmount` (default 1000) and `players.limits.maxMoney` (default 100000); above `players.limits.confirmAbove` (default 1000) the panel asks for confirmation.
+- Each operation carries a unique reference `wardstone:<uuid>`. Sending the same operation again (for instance after a network failure) does not apply it twice.
+- Everything goes to the audit trail. Under **Notifications**, the `ban`, `unban`, `money` and `item` events tell your staff on Discord the player name, who acted and the reason (never IPs or IDs).
+
+### Limitations
+
+- Steam, Discord, Epic and hardware IDs come from the client and can be faked.
+- A warning is a chat message: ArcaneMP has no server-side on-screen notice.
+- Offline inventory only in Foundations mode and only for `hmp-inventory` items.
+- No teleport, heal or freeze from the panel.
+
+### Retention (privacy)
+
+`players.retentionDays` (default 90, 1 to 3650) sets how long the history is kept. Players not seen within it are erased unless they have an active ban or are on the whitelist; for the others, older sessions and IPs go. Bans that ended longer ago go too. Clean-up runs when the panel starts and continuously while it runs. Tell players in the server's privacy policy that the panel keeps names, IDs, IPs and join times, and for how long (LGPD in Brazil, GDPR in Europe).
 
 ## Resources
 
