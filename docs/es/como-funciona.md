@@ -40,6 +40,8 @@ Cada servidor necesita sus propios puertos y su carpeta `data/miojo-wardstone/`.
 | `players.json` | Historial de jugadores (nombres, identificadores, IP, sesiones), notas, baneos, whitelist y el token del bot de Discord (cifrado), borrados según `players.retentionDays` |
 | `bridge-moderation.json` | Copia de los baneos y la whitelist que usa el puente incluso con el panel apagado |
 | `audit.jsonl`, `samples/` | Historial de acciones y muestras de los gráficos |
+| `stats/` | `daily.jsonl`: una línea de totales por día para la página Estadísticas (sin nombres, IP ni identificadores), guardada durante `stats.days` días |
+| `environment.json`, `config-backups/`, `resource-backups/`, `versions/` | Variables del servidor (valores secretos cifrados), las últimas copias de los archivos editados en Configuración, resources reemplazados y las versiones guardadas por las actualizaciones de ArcaneMP |
 | `panel.log`, `server-console.log` | Diagnóstico del panel y registro de la consola del juego |
 
 ## ¿Quién puede entrar?
@@ -65,7 +67,7 @@ Leer el rendimiento de resources envía los comandos `help` y `resmon` a la cons
 
 ## Integridad y alcance
 
-El aviso **Versión no oficial / modificada** (“Unofficial / modified build”) aparece si Wardstone no puede verificar el manifiesto firmado del código, la interfaz y el puente integrados. La consola y la auditoría también registran el aviso. Esta comprobación de seguridad nunca bloquea el uso ni funciona como DRM. Un verificador alterado podría ocultar el aviso. Antes de introducir credenciales, verifica el ZIP con una copia de confianza obtenida por separado.
+El aviso **Versión no oficial / modificada** (“Unofficial / modified build”) aparece si la firma de la release integrada en el ejecutable falta o no coincide con el archivo. La firma cubre el ejecutable completo, incluidas la interfaz web y el puente, así que una compilación hecha por ti no la tiene. La consola y la auditoría también registran el aviso. Esta comprobación de seguridad nunca bloquea el uso ni funciona como DRM. Un verificador alterado podría ocultar el aviso. Antes de introducir credenciales, verifica el ZIP con una copia de confianza obtenida por separado.
 
 Wardstone administra un servidor por instancia. No instala ArcaneMP, actualiza mods, edita archivos del juego (salvo `server.json`, `data/*.json`, las variables del servidor y las carpetas de resources en las páginas de configuración), administra la base de datos ni bloquea el regreso de jugadores expulsados.
 

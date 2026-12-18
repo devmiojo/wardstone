@@ -40,6 +40,8 @@ Each server needs its own ports and `data/miojo-wardstone/` folder (`MIOJO_WARDS
 | `players.json` | Player history (names, IDs, IPs, sessions), notes, bans, whitelist and the Discord bot token (encrypted), erased per `players.retentionDays` |
 | `bridge-moderation.json` | The copy of bans and whitelist the bridge uses even while the panel is down |
 | `audit.jsonl`, `samples/` | Action history and chart samples |
+| `stats/` | `daily.jsonl`: one line of totals per day for the Statistics page (no names, IPs or IDs), kept `stats.days` days |
+| `environment.json`, `config-backups/`, `resource-backups/`, `versions/` | Server variables (secret values encrypted), the last copies of files edited under Configuration, replaced resources and the versions saved by ArcaneMP updates |
 | `panel.log`, `server-console.log` | Panel diagnostics and recorded game console |
 
 ## Who can sign in?
@@ -65,7 +67,7 @@ Reading resource performance sends the commands `help` and `resmon` to the game 
 
 ## Integrity and scope
 
-**Unofficial / modified build** appears if Wardstone cannot verify the signed manifest of its embedded code, UI and bridge. The console and audit also record the warning. This safety check never blocks use and provides no DRM. A modified verifier could hide the warning. Verify the ZIP with an independently trusted copy before entering credentials.
+**Unofficial / modified build** appears if the release signature built into the executable is missing or does not match the file. The signature covers the whole executable, including the web UI and the bridge, so a build you compile yourself has none. The console and audit also record the warning. This safety check never blocks use and provides no DRM. A modified verifier could hide the warning. Verify the ZIP with an independently trusted copy before entering credentials.
 
 Wardstone manages one server. It does not install ArcaneMP, update mods, edit game files (apart from `server.json`, `data/*.json`, server variables and resource folders in the configuration pages), manage the database or ban players.
 

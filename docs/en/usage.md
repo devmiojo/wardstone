@@ -10,8 +10,8 @@ Choose English, Português (Brasil) or Español under **Language**. See [setup](
 
 | Grade | Default access |
 |---|---|
-| 1 | View players (with client-reported IDs) and their profiles, resources and resource performance, message one player |
-| 2 | Warn and kick, announce, read logs, view the player history, write notes, ban and unban, manage the whitelist and view inventories and Galleons |
+| 1 | View players (with client-reported IDs) and their profiles, resources and resource performance, statistics (without player names), message one player |
+| 2 | Warn and kick, announce, read logs, view the player history (and the player names in the statistics ranking), write notes, ban and unban, manage the whitelist and view inventories and Galleons |
 | 3 | Use the console, control the server and resources, see IPs, give and remove items and Galleons, review audits, manage notifications and manage lower grades. **Warning:** `config.view`, `config.edit`, `resources.upload` and `panel.update` are grade 3 and, in practice, let the holder run code on the machine (see Configuration and Wardstone update) |
 
 ## Overview
@@ -84,6 +84,22 @@ Needs `performance.view` (grade 1). Shows how much script time each resource tak
 
 The data comes from the server's own `resmon` console command, **if the server has one**. Wardstone does not assume it: once per server start it sends `help` silently and looks for `resmon` in the answer; only then does it send `resmon` about once a minute and read the table (a resource column and a ms-per-tick column are required; memory and slow ticks are used when present; other columns are ignored). The answers are kept out of the Console tab and of `server-console.log`; any other line the server printed in the meantime is given back. The function says **unavailable**, with the reason, when: the server was started outside Wardstone (attached or observation mode: the panel cannot read its console), the server has no `resmon` command, the answer to `help` or `resmon` is not recognised (3 failed tries stop it until the next server start) or the server is stopped. Typing in the Console tab briefly pauses a reading, and a reading waits while you type.
 
+## Statistics
+
+**Wardstone 0.5 and later only** (the 0.4 panel does not have this tab). Needs `stats.view` (grade 1); the time-played ranking, which shows player names, also needs `players.history` (grade 2). `stats.view` is not in the default `permissions`: add it only to change its grade, and remove it before going back to 0.4.x. Pick 7 days, 30 days, 90 days or 1 year. The page shows:
+
+- **record online**: the highest player count ever sampled, with date and time;
+- **unique players** today, in the last 7 days and in the last 30 days;
+- **average session** (sessions that started in the period and have ended) and **retention D1/D7/D30**: of the players first seen on a day, how many played again 1, 7 and 30 days later (a cohort counts once that later day has ended);
+- **this week × previous**: the last 7 days (today so far included) against the 7 days before: unique players, peak, time played, sessions and new players;
+- **players by weekday and hour**: a heatmap of the average or the peak number of players, in the panel's local time;
+- **new × returning players** per day, and charts of unique players, peak, time played and new players per day;
+- **time-played ranking**: the 10 players with the most time in the period.
+
+Where the numbers come from: the player counts come from the chart samples (`samples/`, one every `samples.intervalSeconds`), and sessions, unique players and retention come from the player history (`players.json`). Each day that ends is saved as one line in `data/miojo-wardstone/stats/daily.jsonl` with **totals only**: peak, average and maximum per hour, unique, new, sessions and minutes played. That file never holds a name, IP, account ID or other identifier, so the statistics outlive `samples.days` and `players.retentionDays` without keeping personal data. It keeps `stats.days` days (default 365, 1 to 3650; add `"stats": { "days": 365 }` to `config.json` to change it). On the first start of 0.5, the days that the samples and the history still hold are filled in at once. The last 32 days are recounted every hour; a recount never lowers a day that has already been saved. The ranking only uses players still inside `players.retentionDays`: a player erased by the retention, or kept only because of a ban or the whitelist, does not appear.
+
+A day follows the panel's local time, including daylight saving time (a day can have 23 or 25 hours). A player who was erased by the retention and comes back counts as new again. For D30, keep `players.retentionDays` at 31 or more.
+
 ## Players
 
 Needs the bridge. Shows each player with network ID, name, ping and time online, and the count "N online of M". Search by name, identifier or `#id`. Click a name to open the **player profile**.
@@ -154,7 +170,7 @@ The bridge detects what runs on the server:
 
 ### Retention (privacy)
 
-`players.retentionDays` (default 90, 1 to 3650) sets how long the history is kept. Players not seen within it are erased unless they have an active ban or are on the whitelist; for the others, older sessions and IPs go. Bans that ended longer ago go too. Clean-up runs when the panel starts and continuously while it runs. Tell players in the server's privacy policy that the panel keeps names, IDs, IPs and join times, and for how long (LGPD in Brazil, GDPR in Europe).
+`players.retentionDays` (default 90, 1 to 3650) sets how long the history is kept. Players not seen within it are erased unless they have an active ban or are on the whitelist; for the others, older sessions and IPs go. Bans that ended longer ago go too. Clean-up runs when the panel starts and continuously while it runs. Tell players in the server's privacy policy that the panel keeps names, IDs, IPs and join times, and for how long (LGPD in Brazil, GDPR in Europe). The statistics keep only daily totals in `stats/daily.jsonl` (no names, IPs or IDs) for `stats.days` days (default 365), so `retentionDays` does not apply to them.
 
 ## Resources
 
@@ -187,11 +203,11 @@ The audit records which file or variable changed, never their content.
 
 Needs `panel.update` (grade 3). Wardstone checks a feed every `updates.checkHours` hours (0 = never; **Check now** always works) and shows a banner when a newer version exists. Without an update available, the feed unpublished or unreachable shows only "feed unavailable".
 
-- `updates.panelFeed` (default `https://miojo.dev.br/wardstone/latest.json`; HTTPS only, plain HTTP on this machine for tests) answers `{"version","zip":{"win-x64","linux-x64"},"urgent","notes"}`. The feed is not trusted: only the zip is, because its `SHA256SUMS` carries an Ed25519 signature checked with the key embedded in Wardstone (the same check as `Wardstone.exe verify`) and its signed `VERSION` file must be the announced version and newer than the running one. Downgrades and the same version are refused. **The feed still has to be published at miojo.dev.br.**
+- `updates.panelFeed` (default `https://miojo.dev.br/wardstone/latest.json`; HTTPS only, plain HTTP on this machine for tests) answers `{"version","zip":{"win-x64","linux-x64"},"urgent","notes"}`. The feed is not trusted: only the zip is, because its `SHA256SUMS` carries an Ed25519 signature checked with the key embedded in Wardstone (the same check as `Wardstone.exe verify`) and its signed `VERSION` file must be the announced version and newer than the running one. Downgrades and the same version are refused.
 - `updates.panelMode`: `off`, `notify` (default: tells you and waits for the button) or `auto` (applies by itself when the game server is stopped, or at the next scheduled restart).
-- It is applied **only with the game server stopped, or at the scheduled restart** (`auto`). Steps: download, verify, write the new executable beside the current one, rename the current one to `Wardstone.old.exe` (`wardstone.old` on Linux), move the new one into place, start it detached with the same arguments and folder, stop the old process (the game server is stopped cleanly first). The new process waits for the old one to end, deletes `.old` and keeps a deliberately stopped game server stopped. Everyone is signed out. Because the new Wardstone is detached, no console window appears on Windows: use `Wardstone.exe stop` to stop it.
-- A failure before the swap changes nothing. If the new Wardstone does not start, rename `Wardstone.old.exe` back to `Wardstone.exe` (delete the new file first) and start it.
-- Only the executable (SEA) that Wardstone started by itself can update itself. `node dist/painel.js` shows "update manually".
+- It is applied **only with the game server stopped, or at the scheduled restart** (`auto`). Steps: download, verify, write the new executable beside the current one, rename the current one to `Wardstone.old.exe` (`wardstone.old` on Linux), move the new one into place, start it detached with the same arguments and folder, stop the old process (the game server is stopped cleanly first). The new process waits for the old one to end and keeps a deliberately stopped game server stopped. It keeps `.old` for a rollback until its second successful start, or 7 days, then deletes it. Everyone is signed out. Because the new Wardstone is detached, no console window appears on Windows: use `Wardstone.exe stop` to stop it.
+- A failure before the swap changes nothing. To go back (the new Wardstone does not start, or you prefer the previous version), stop Wardstone, delete `Wardstone.exe`, rename `Wardstone.old.exe` back to `Wardstone.exe` and start it. 0.4.x and 0.5.x use the same data files (the one exception, `stats.view` in `permissions`, is described in the [setup guide](setup.md)).
+- Only the official executable started by itself (not by the resource) can update itself. A build from source shows "update manually".
 - CLI: `Wardstone.exe self-update --check` only looks; `Wardstone.exe self-update` swaps the files while Wardstone is stopped.
 
 ## Logs
@@ -286,7 +302,7 @@ Panel files below are in `data/miojo-wardstone/`.
 | `accounts_busy` | Another update holds the account file lock. Wait a few seconds and retry. |
 | `cannot listen` or certificate warning | Check port `40130` for conflicts. For HTTPS check TCP 80, the address and the [setup guide](setup.md). |
 | `Unknown host` or `Request origin not recognised` | Check `allowedHosts` and the original host, port and protocol passed by your proxy. |
-| `cannot start: config` | Fix the field named in `panel.log`. Check JSON syntax, the IP in `bind`, paired TLS paths, `https`, `security` and integer permission grades 1–3. Restart the panel after edits. |
+| `cannot start: config` | Fix the field named in `panel.log`. Check JSON syntax, the IP in `bind`, paired TLS paths, `https`, `security` and integer grades 1–3 in `permissions`. Restart the panel after edits. |
 | Data folder cannot be made private | Use a folder owned by the service account on NTFS or ext4. Check its permissions. |
 | Game fails to start | Check the executable beside Wardstone, then `panel.log` and `server-console.log`. After `server.autoRestartMaxPerHour` attempts, use **Start**. |
 | Players unavailable | Check that the game and `miojo-wardstone` are running. Check the game log and matching `bridge.port` (default 40131). Restart both after a port change. |

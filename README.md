@@ -1,11 +1,11 @@
 # Wardstone by miojo.dev.br
 
-Wardstone is a free web panel for [ArcaneMP](https://docs.arcane.mp), the multiplayer mod for Hogwarts Legacy. Start Wardstone and it runs the game server for you. From a browser you can monitor performance, schedule restarts, use the console, manage resources and players, review the audit trail and give staff separate accounts.
+Wardstone is a free web panel for [ArcaneMP](https://docs.arcane.mp), the multiplayer mod for Hogwarts Legacy. Start Wardstone and it runs the game server for you. From a browser you can monitor performance and player statistics, schedule restarts, use the console, manage resources and players (profile, history, notes, bans, whitelist and, with HMP Foundations, inventory and Galleons), review the audit trail and give staff separate accounts.
 
 ## Quick start
 
-1. Download the official `win-x64` or `linux-x64` release ZIP from <https://miojo.dev.br/wardstone/>. **Before running the download**, use an independently trusted copy of Wardstone to check it. Run `Wardstone.exe verify <zip>` in Command Prompt or `./wardstone verify <zip>` on Linux, replacing `<zip>` with the archive path. Continue only on `OK` (exit code 0). Windows SmartScreen may warn because the EXE has no Authenticode signature.
-2. Stop ArcaneMP. Extract `Wardstone.exe` next to `ArcaneMPServer.exe` or `wardstone` next to `ArcaneMPServer`. Node.js 22, the UI and the bridge are built in.
+1. Download the official `win-x64` or `linux-x64` release ZIP from <https://miojo.dev.br/wardstone/>. **Before running the download**, use an independently trusted copy of Wardstone to check it. Run `Wardstone.exe verify <zip>` in Command Prompt or `./wardstone verify <zip>` on Linux, replacing `<zip>` with the archive path. Continue only on `OK` (exit code 0). Windows SmartScreen may warn because the EXE has no Authenticode signature. VirusTotal reports 0/69 detections for the 0.5.0 `Wardstone.exe` and 0/64 for the Linux binary and the ZIPs (reports linked on the download page).
+2. Stop ArcaneMP. Extract `Wardstone.exe` next to `ArcaneMPServer.exe` or `wardstone` next to `ArcaneMPServer`. Nothing else to install: since 0.5.0 Wardstone is one native executable (about 9 MB on Windows, 7 MB on Linux) with the UI and the bridge built in. Node.js is no longer needed.
 3. Double-click `Wardstone.exe` or run `chmod +x wardstone` and `./wardstone`. Wardstone secures `data/miojo-wardstone/`, installs or repairs `resources/miojo-wardstone/` and starts ArcaneMP as a child process.
 4. Open the URL in Wardstone's first-access box. Use the single-use code within 60 minutes to create the grade 3 account and set up two-factor authentication (2FA) with an authenticator app. Keep the window open. Ctrl+C stops the child before closing the panel.
 
@@ -15,7 +15,7 @@ The panel uses HTTPS on TCP **40130**. For automatic certificates, keep TCP **80
 
 ## Documentation
 
-These guides are in the project tree. The ZIP contains the executable, this README, the license with third-party notices, `SHA256SUMS` and `SHA256SUMS.sig`.
+These guides are in the project tree and in the ZIP (`docs/`). The ZIP contains the executable, this README, the guides, `VERSION`, the license with third-party notices, `SHA256SUMS` and `SHA256SUMS.sig`.
 
 | Language | Installation | Security and control modes | Daily use and recovery |
 |---|---|---|---|

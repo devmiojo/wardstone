@@ -10,8 +10,8 @@ O campo `permissions` de `data/miojo-wardstone/config.json` define o grau mínim
 
 | Grau | Acesso padrão |
 |---|---|
-| 1 | Ver jogadores (com os IDs informados pelo cliente) e a ficha deles, resources e o desempenho dos resources e enviar mensagem a um jogador |
-| 2 | Advertir e expulsar, fazer anúncios, ler logs, ver o histórico de jogadores, escrever notas, banir e desbanir, gerenciar a whitelist e ver inventário e Galeões |
+| 1 | Ver jogadores (com os IDs informados pelo cliente) e a ficha deles, resources, o desempenho dos resources, as estatísticas (sem nomes de jogadores) e enviar mensagem a um jogador |
+| 2 | Advertir e expulsar, fazer anúncios, ler logs, ver o histórico de jogadores (e os nomes no ranking das estatísticas), escrever notas, banir e desbanir, gerenciar a whitelist e ver inventário e Galeões |
 | 3 | Usar o console, controlar o servidor e os resources, ver IPs, dar e tirar itens e Galeões, consultar a auditoria, gerenciar as notificações e administrar graus inferiores. **Atenção:** `config.view`, `config.edit`, `resources.upload` e `panel.update` são do grau 3 e, na prática, permitem executar código na máquina (veja Configuração e Atualização do Wardstone) |
 
 ## Visão geral
@@ -84,6 +84,22 @@ Exige `performance.view` (grau 1). Mostra quanto tempo de script cada resource g
 
 Os dados vêm do comando de console `resmon` do próprio servidor, **se o servidor tiver esse comando**. O Wardstone não presume isso: uma vez a cada início do servidor ele envia `help` em silêncio e procura `resmon` na resposta; só então envia `resmon` cerca de 1 vez por minuto e lê a tabela (é preciso uma coluna de resource e uma de ms por tick; memória e ticks lentos são usados se existirem; outras colunas são ignoradas). As respostas ficam fora da aba Console e do `server-console.log`; qualquer outra linha que o servidor tenha escrito nesse meio tempo é devolvida. A função fica **indisponível**, com o motivo, quando: o servidor foi iniciado fora do Wardstone (modo anexado ou de observação: o painel não lê o console dele), o servidor não tem o comando `resmon`, a resposta de `help` ou `resmon` não é reconhecida (3 tentativas falhas a desligam até o próximo início do servidor) ou o servidor está parado. Digitar na aba Console pausa uma leitura por instantes, e uma leitura espera enquanto você digita.
 
+## Estatísticas
+
+**Só no Wardstone 0.5 em diante** (o painel 0.4 não tem esta aba). Exige `stats.view` (grau 1); o ranking de tempo jogado, que mostra nomes de jogadores, também exige `players.history` (grau 2). `stats.view` não vem no `permissions` padrão: acrescente-o só para mudar o grau e remova-o antes de voltar para a 0.4.x. Escolha 7 dias, 30 dias, 90 dias ou 1 ano. A página mostra:
+
+- **recorde online**: o maior número de jogadores já registrado nas amostras, com data e hora;
+- **jogadores únicos** hoje, nos últimos 7 dias e nos últimos 30 dias;
+- **sessão média** (sessões que começaram no período e já terminaram) e **retenção D1/D7/D30**: dos jogadores vistos pela primeira vez num dia, quantos voltaram a jogar 1, 7 e 30 dias depois (o grupo só conta quando esse dia já terminou);
+- **semana atual × anterior**: os últimos 7 dias (com hoje até agora) contra os 7 dias anteriores: jogadores únicos, pico, tempo jogado, sessões e jogadores novos;
+- **jogadores por dia da semana e hora**: um mapa de calor da média ou do pico de jogadores, na hora local do painel;
+- **jogadores novos × recorrentes** por dia, e gráficos de únicos, pico, tempo jogado e novos por dia;
+- **ranking de tempo jogado**: os 10 jogadores com mais tempo no período.
+
+De onde vêm os números: a contagem de jogadores vem das amostras dos gráficos (`samples/`, uma a cada `samples.intervalSeconds`); sessões, únicos e retenção vêm do histórico de jogadores (`players.json`). Cada dia que termina vira uma linha em `data/miojo-wardstone/stats/daily.jsonl` **só com totais**: pico, média e máximo por hora, únicos, novos, sessões e minutos jogados. Esse arquivo nunca guarda nome, IP, ID de conta ou outro identificador, então as estatísticas duram além de `samples.days` e `players.retentionDays` sem manter dados pessoais. Ele guarda `stats.days` dias (padrão 365, de 1 a 3650; para mudar, acrescente `"stats": { "days": 365 }` ao `config.json`). Na primeira vez que a 0.5 inicia, os dias que as amostras e o histórico ainda têm são preenchidos de uma vez. Os últimos 32 dias são recontados a cada hora; uma recontagem nunca diminui um dia já gravado. O ranking usa só jogadores ainda dentro de `players.retentionDays`: quem foi apagado pela retenção, ou só continua guardado por causa de um ban ou da whitelist, não aparece.
+
+O dia segue a hora local do painel, inclusive no horário de verão (um dia pode ter 23 ou 25 horas). Um jogador apagado pela retenção que volta conta como novo de novo. Para ter a D30, mantenha `players.retentionDays` em 31 ou mais.
+
 ## Jogadores
 
 Precisa da ponte. Mostra cada jogador com ID de rede, nome, ping e tempo online, e a contagem "N online de M". Busque por nome, identificador ou `#id`. Clique no nome para abrir a **ficha do jogador**.
@@ -152,9 +168,9 @@ A ponte detecta o que está rodando no servidor:
 - Inventário offline só no modo Foundations e só para itens do `hmp-inventory`.
 - Não há teleporte, cura nem congelamento pelo painel.
 
-### Retenção (LGPD)
+### Retenção (privacidade)
 
-`players.retentionDays` (padrão 90, de 1 a 3650) define por quanto tempo o histórico fica guardado. Jogadores não vistos nesse prazo são apagados, a não ser que tenham banimento ativo ou estejam na whitelist; nos demais, sessões e IPs mais antigos saem. Banimentos encerrados há mais tempo também. A limpeza roda ao iniciar o painel e continuamente enquanto ele roda. Informe na política de privacidade do servidor que o painel guarda nome, IDs, IPs e horários de acesso, e por quanto tempo.
+`players.retentionDays` (padrão 90, de 1 a 3650) define por quanto tempo o histórico fica guardado. Jogadores não vistos nesse prazo são apagados, a não ser que tenham banimento ativo ou estejam na whitelist; nos demais, sessões e IPs mais antigos saem. Banimentos encerrados há mais tempo também. A limpeza roda ao iniciar o painel e continuamente enquanto ele roda. Informe na política de privacidade do servidor que o painel guarda nome, IDs, IPs e horários de acesso, e por quanto tempo (LGPD no Brasil, GDPR na Europa). As estatísticas guardam só totais diários em `stats/daily.jsonl` (sem nomes, IPs ou IDs) por `stats.days` dias (padrão 365), então `retentionDays` não se aplica a elas.
 
 ## Resources
 
@@ -187,11 +203,11 @@ A auditoria registra qual arquivo ou variável mudou, nunca o conteúdo.
 
 Exige `panel.update` (grau 3). O Wardstone consulta um feed a cada `updates.checkHours` horas (0 = nunca; **Verificar agora** sempre funciona) e mostra um aviso quando há versão mais nova. Se o feed não estiver publicado ou acessível, aparece só "feed indisponível".
 
-- `updates.panelFeed` (padrão `https://miojo.dev.br/wardstone/latest.json`; só HTTPS, HTTP simples apenas nesta máquina, para testes) responde `{"version","zip":{"win-x64","linux-x64"},"urgent","notes"}`. O feed não é confiável: só o zip é, porque o `SHA256SUMS` dele leva uma assinatura Ed25519 conferida com a chave embutida no Wardstone (a mesma checagem do `Wardstone.exe verify`) e o arquivo `VERSION` assinado precisa ser a versão anunciada e mais nova que a em execução. Regressões e a mesma versão são recusadas. **O feed ainda precisa ser publicado em miojo.dev.br.**
+- `updates.panelFeed` (padrão `https://miojo.dev.br/wardstone/latest.json`; só HTTPS, HTTP simples apenas nesta máquina, para testes) responde `{"version","zip":{"win-x64","linux-x64"},"urgent","notes"}`. O feed não é confiável: só o zip é, porque o `SHA256SUMS` dele leva uma assinatura Ed25519 conferida com a chave embutida no Wardstone (a mesma checagem do `Wardstone.exe verify`) e o arquivo `VERSION` assinado precisa ser a versão anunciada e mais nova que a em execução. Regressões e a mesma versão são recusadas.
 - `updates.panelMode`: `off`, `notify` (padrão: avisa e espera o botão) ou `auto` (aplica sozinho com o servidor do jogo parado, ou no próximo reinício agendado).
-- A aplicação acontece **só com o servidor do jogo parado, ou no reinício agendado** (`auto`). Etapas: baixar, verificar, gravar o novo executável ao lado do atual, renomear o atual para `Wardstone.old.exe` (`wardstone.old` no Linux), colocar o novo no lugar, iniciá-lo separado do processo atual com os mesmos argumentos e pasta, encerrar o processo antigo (o servidor do jogo é parado de forma limpa antes). O novo processo espera o antigo terminar, apaga o `.old` e mantém parado um servidor que você tinha parado de propósito. Todos saem da sessão. Como o novo Wardstone roda separado, nenhuma janela de console aparece no Windows: use `Wardstone.exe stop` para pará-lo.
-- Uma falha antes da troca não altera nada. Se o novo Wardstone não iniciar, renomeie `Wardstone.old.exe` de volta para `Wardstone.exe` (apague antes o arquivo novo) e inicie-o.
-- Só o executável (SEA) que o próprio Wardstone iniciou consegue se atualizar. Com `node dist/painel.js` aparece "atualize manualmente".
+- A aplicação acontece **só com o servidor do jogo parado, ou no reinício agendado** (`auto`). Etapas: baixar, verificar, gravar o novo executável ao lado do atual, renomear o atual para `Wardstone.old.exe` (`wardstone.old` no Linux), colocar o novo no lugar, iniciá-lo separado do processo atual com os mesmos argumentos e pasta, encerrar o processo antigo (o servidor do jogo é parado de forma limpa antes). O novo processo espera o antigo terminar e mantém parado um servidor que você tinha parado de propósito. Ele guarda o `.old` para um retorno até o seu segundo início bem-sucedido, ou por 7 dias, e depois o apaga. Todos saem da sessão. Como o novo Wardstone roda separado, nenhuma janela de console aparece no Windows: use `Wardstone.exe stop` para pará-lo.
+- Uma falha antes da troca não altera nada. Para voltar (o novo Wardstone não inicia, ou você prefere a versão anterior), pare o Wardstone, apague `Wardstone.exe`, renomeie `Wardstone.old.exe` de volta para `Wardstone.exe` e inicie-o. A 0.4.x e a 0.5.x usam os mesmos arquivos de dados (a única exceção, `stats.view` em `permissions`, está descrita no [guia de instalação](instalacao.md)).
+- Só o executável oficial iniciado por ele mesmo (não pelo resource) consegue se atualizar. Uma compilação a partir do código-fonte mostra "atualize manualmente".
 - CLI: `Wardstone.exe self-update --check` só consulta; `Wardstone.exe self-update` troca os arquivos com o Wardstone parado.
 
 ## Logs

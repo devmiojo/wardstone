@@ -2,7 +2,7 @@
 
 [English](../en/setup.md) · [Português (Brasil)](../pt-BR/instalacao.md) · Español
 
-Necesitas un servidor de ArcaneMP que funcione en Windows x64 o Linux x64. Wardstone incluye Node.js 22, la interfaz web y el puente. Usa la misma cuenta del sistema que ejecuta el juego, sin privilegios de administrador.
+Necesitas un servidor de ArcaneMP que funcione en Windows x64 o Linux x64. Wardstone es un único ejecutable nativo (unos 9 MB en Windows, 7 MB en Linux) con la interfaz web y el puente integrados. Desde la 0.5.0 no hace falta Node.js. En Linux necesita glibc 2.28 o posterior. Usa la misma cuenta del sistema que ejecuta el juego, sin privilegios de administrador.
 
 ## 1. Verificar la descarga
 
@@ -14,9 +14,11 @@ Necesitas un servidor de ArcaneMP que funcione en Windows x64 o Linux x64. Wards
    | Windows (Símbolo del sistema) | `Wardstone.exe verify <zip>` |
    | Linux | `./wardstone verify <zip>` |
 
-3. Comprueba que aparezca `OK` y que el código de salida sea 0. Wardstone verifica la firma Ed25519 de `SHA256SUMS.sig` y los hashes SHA-256 de `SHA256SUMS`. El ZIP también contiene el ejecutable, el README y la licencia con los avisos de terceros. Si la verificación falla, detente. El ejecutable del mismo ZIP no puede demostrar la autenticidad de la descarga.
+3. Comprueba que aparezca `OK` y que el código de salida sea 0. Wardstone verifica la firma Ed25519 de `SHA256SUMS.sig` y los hashes SHA-256 de `SHA256SUMS`. El ZIP también contiene el ejecutable, el README, estas guías, `VERSION` y la licencia con los avisos de terceros. Si la verificación falla, detente. El ejecutable del mismo ZIP no puede demostrar la autenticidad de la descarga.
 
 SmartScreen puede mostrar una advertencia porque el EXE carece de firma Authenticode. Solo después de verificar la descarga oficial, elige **Más información → Ejecutar de todas formas** si Windows ofrece esa opción. Mantén SmartScreen activado.
+
+**Antivirus.** En la 0.5.0, VirusTotal muestra 0/69 detecciones para `Wardstone.exe` y 0/64 para el binario de Linux y los ZIP. Los informes están enlazados en la página de descarga. Las versiones 0.4, que integraban Node.js, recibieron un falso positivo de Gridinsoft; el ejecutable nativo de la 0.5.0 no. Un análisis limpio no sustituye la comprobación con `verify` de arriba.
 
 ## 2. Iniciar el servidor
 
@@ -42,7 +44,7 @@ El código de configuración nunca aparece en `logs/hogwarts-mp.log` ni en `pane
 | `80` | Todo internet, para la emisión y renovación automáticas. Wardstone solo atiende el desafío HTTP-01 de Let's Encrypt en este puerto y redirige las demás solicitudes normales a HTTPS. |
 | `40131` | El puente local en `127.0.0.1`. Nunca reenvíes este puerto. |
 
-Revisa el firewall del sistema, el panel del proveedor y el router. Si usas NAT, reenvía el puerto TCP 80 público y el puerto del panel al servidor. Cambia `https.httpPort` solo si el puerto externo 80 apunta a otro puerto local. En Linux, ejecuta `sudo setcap cap_net_bind_service=+ep ./wardstone` en la carpeta del servidor para que Wardstone pueda usar el puerto 80 con una cuenta normal.
+Revisa el firewall del sistema, el panel del proveedor y el router. Si usas NAT, reenvía el puerto TCP 80 público y el puerto del panel al servidor. Cambia `https.httpPort` solo si el puerto externo 80 apunta a otro puerto local. En Linux, ejecuta `sudo setcap cap_net_bind_service=+ep ./wardstone` en la carpeta del servidor para que Wardstone pueda usar el puerto 80 con una cuenta normal. El permiso queda en el propio archivo `wardstone` (nunca en `node`, que la 0.5.0 no usa), así que vuelve a aplicarlo tras cada actualización o reemplazo del archivo.
 
 Edita `data/miojo-wardstone/config.json` y reinicia Wardstone. Por defecto, el ejecutable detecta una IP pública y solicita un certificado para ella. Dura unos seis días y se renueva automáticamente. Ajusta estos campos según tu red.
 
@@ -85,6 +87,7 @@ Con el puente instalado, puedes abrir ArcaneMP directamente. El resource inicia 
 Para el inicio automático, usa una cuenta normal dedicada. Si se ejecuta como Administrador, SYSTEM o root, Wardstone registra una advertencia y avisa a las cuentas de grado 3.
 
 - **Programador de tareas de Windows.** Crea una tarea que se ejecute al arrancar el sistema. Indica la ruta completa de `Wardstone.exe` y la carpeta del servidor en **Iniciar en**. Deja desactivada la opción de ejecutar con los privilegios más altos.
+- **Servicio de Windows (NSSM).** `nssm install Wardstone "C:\ruta\del\servidor\Wardstone.exe"`, luego `nssm set Wardstone AppDirectory "C:\ruta\del\servidor"` y `nssm set Wardstone ObjectName .\<cuenta> <contraseña>` para la cuenta normal. Apunta NSSM al propio `Wardstone.exe`, nunca a `node.exe` (la 0.5.0 no tiene Node). Configura `AppStopMethodConsole` por encima de `server.stopTimeoutSeconds` para que el juego se detenga de forma limpia. La actualización automática reemplaza el archivo en el mismo lugar y el servicio sigue funcionando.
 - **systemd en Linux.** Usa `User=` para la cuenta del servidor, `WorkingDirectory=` para su carpeta y `ExecStart=` para la ruta absoluta de `wardstone`. Configura `Restart=on-failure` y un valor de `TimeoutStopSec=` superior a `server.stopTimeoutSeconds` (30 segundos por defecto). Para el puerto 80 puedes usar `AmbientCapabilities=CAP_NET_BIND_SERVICE` como alternativa a `setcap`.
 
 ## Jugadores y moderación
@@ -106,3 +109,11 @@ Indica en la política de privacidad del servidor qué guarda el panel y durante
 1. Verifica el ZIP nuevo, avisa a los jugadores y detén el juego y Wardstone. Consulta los [comandos y las opciones de recuperación](guia-de-uso.md).
 2. Guarda una copia privada de toda la carpeta `data/miojo-wardstone/`. Restaura `accounts.json` y `master.key` juntos para conservar el 2FA.
 3. Reemplaza el ejecutable, vuelve a aplicar `setcap` si lo usas e inicia Wardstone. El programa restaura los archivos del puente que falten o hayan cambiado a partir de la copia integrada.
+
+### Desde la 0.4.x y de vuelta a ella
+
+La 0.5.0 lee y escribe los mismos archivos de datos que la 0.4.x: cuentas, 2FA, navegadores recordados, webhooks y variables cifrados, historial de jugadores, baneos y certificados pasan sin cambios. Todos vuelven a iniciar sesión (como tras cualquier reinicio).
+
+- **Actualización automática.** Con `updates.panelMode` en `notify` o `auto`, la 0.4.x instala la 0.5.0 por sí sola cuando el feed de actualización la anuncie. También puedes reemplazar el ejecutable a mano (ver arriba). El ejecutable anterior queda como `Wardstone.old.exe` (`wardstone.old` en Linux) hasta el segundo arranque correcto del nuevo, o durante 7 días.
+- **Volver a la 0.4.x.** Detén Wardstone (`Wardstone.exe stop`), borra `Wardstone.exe`, renombra `Wardstone.old.exe` a `Wardstone.exe` e inícialo. Sin el `.old`, extrae `Wardstone.exe` del ZIP oficial de la 0.4.x (verifícalo antes). En Linux, vuelve a aplicar `setcap`. La carpeta de datos no necesita nada, con una excepción: si añadiste `stats.view` a `permissions` en `config.json` (el archivo predeterminado no lo trae), quítalo antes, porque la 0.4.x rechaza permisos desconocidos. La sección `stats` y la carpeta `stats/` las ignora la 0.4.x.
+- **Ejecutar desde el código fuente** (`node dist/painel.js`, `start.cmd`/`start.sh`, un servicio que apunta a `node.exe`) termina con la 0.5.0: usa el ejecutable de la release. Mueve la antigua carpeta `data/` del código fuente a `data/miojo-wardstone/` junto al ejecutable (o apunta `MIOJO_WARDSTONE_DATA` a ella), apunta el servicio a `Wardstone.exe`/`wardstone` y pasa `setcap` de `node` a `wardstone`. Quien desarrolla compila con `cargo build --release` en `rust/` (consulta `rust/README.md`); el antiguo código del servidor en Node, en `panel/src/server`, está congelado.
