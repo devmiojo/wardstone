@@ -38,7 +38,7 @@ Los controles requieren `server.control`. En el modo de observación de Linux, *
 
 1. Para reinicios diarios, usa horarios como `["06:00", "18:00"]` en `schedule.restartTimes`. Se usa la hora local de la máquina del panel. Reinicia Wardstone para aplicar los cambios.
 2. Para un único reinicio, elige **Programar reinicio**. Una nueva solicitud reemplaza la anterior. Reiniciar el panel borra esa solicitud y restablece la programación diaria.
-3. El puente envía avisos por chat según `schedule.warnMinutes` (por defecto 15, 5 y 1 minuto). En `schedule.message`, `{minutes}` representa el tiempo restante. El motivo opcional aparece entre paréntesis. Si se acumulan varios avisos, solo se envía uno.
+3. El puente envía avisos (notificación en pantalla si el servidor tiene `hmp-ui`, si no por chat; consulta [Avisos en pantalla](#jugadores)) según `schedule.warnMinutes` (por defecto 15, 5 y 1 minuto). En `schedule.message`, `{minutes}` representa el tiempo restante. El motivo opcional aparece entre paréntesis. Si se acumulan varios avisos, solo se envía uno.
 
 Un reinicio programado no enciende un servidor detenido. El panel necesita el control del servidor para ejecutar los reinicios. Sin el puente, el reinicio se hace sin avisar a los jugadores. Consulta el resultado en la auditoría y en el registro del panel.
 
@@ -106,11 +106,13 @@ Necesita el puente. Muestra cada jugador con ID de red, nombre, ping y tiempo en
 
 | Acción | Grado mínimo (por defecto) | Notas |
 |---|---|---|
-| Mensaje | 1 (`players.message`) | Mensaje de chat a un jugador (hasta 300 caracteres) |
-| Advertir | 2 (`players.kick`) | Mensaje de chat en rojo con el motivo (obligatorio), registrado en la ficha. Con el puente 0.2.0 se envía como mensaje normal |
+| Mensaje | 1 (`players.message`) | Mensaje a un jugador (hasta 300 caracteres), en pantalla o por chat |
+| Advertir | 2 (`players.kick`) | Aviso en rojo con el motivo (obligatorio), registrado en la ficha, en pantalla o por chat. Con el puente 0.2.0 se envía como mensaje normal |
 | Expulsar | 2 (`players.kick`) | Desconecta al jugador. Puedes escribir el motivo que verá el jugador. Puede volver a entrar. Queda registrado en la ficha |
-| Anuncio | 2 | Mensaje de chat a todos (hasta 300 caracteres) |
+| Anuncio | 2 | Mensaje a todos (hasta 300 caracteres), en pantalla o por chat |
 | IP | 3 (`players.ip`) | Las demás cuentas no ven la IP, ni en la lista ni en las IP anteriores de la ficha |
+
+**Avisos en pantalla.** Con el puente 0.4.0 y el resource `hmp-ui` (HMP Foundations) en marcha, el mensaje a un jugador (título "Mensaje del equipo"), la advertencia ("Advertencia"), el anuncio ("Anuncio") y los avisos de reinicio, programados o manuales ("Reinicio del servidor"), aparecen como notificación en pantalla de cada jugador conectado. Sin `hmp-ui`, o si rechaza la notificación, el texto va al chat como antes. La clave `players.inGameNotices` de `config.json` (se lee al iniciar el panel) elige el modo: `"auto"` (por defecto: en pantalla si es posible, si no chat), `"chat"` (solo chat) o `"both"` (pantalla y chat). Un valor no válido vuelve a `"auto"` con un aviso en el log. La clave no está en el archivo generado; añádela dentro de `players` para cambiarla. Un puente anterior a la 0.4.0 siempre usa el chat.
 
 Solo el `accountId` de ArcaneMP lo comprueba el juego. Los identificadores de Steam, Discord, Epic y de hardware los **informa el cliente** y no demuestran la identidad; la ficha los marca así.
 
@@ -164,7 +166,7 @@ El puente detecta lo que se ejecuta en el servidor:
 ### Limitaciones
 
 - Los ID de Steam, Discord, Epic y hardware vienen del cliente y se pueden falsificar.
-- La advertencia es un mensaje de chat: ArcaneMP no tiene avisos en pantalla desde el servidor.
+- Sin `hmp-ui` la advertencia es un mensaje de chat: ArcaneMP no tiene avisos en pantalla desde el servidor.
 - Inventario fuera de línea solo en modo Foundations y solo para objetos de `hmp-inventory`.
 - No hay teletransporte, curación ni congelación desde el panel.
 

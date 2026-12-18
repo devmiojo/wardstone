@@ -38,7 +38,7 @@ Server controls require `server.control`. In Linux observation mode, **Take cont
 
 1. For daily restarts, set `schedule.restartTimes` to times such as `["06:00", "18:00"]` in the panel machine's local time. Restart Wardstone to apply changes.
 2. For a single restart, use **Schedule restart**. A new request replaces the previous one. Restarting the panel clears this request and restores the daily schedule.
-3. The bridge sends chat warnings at `schedule.warnMinutes` (default 15, 5 and 1). `schedule.message` uses `{minutes}` for time remaining and adds the optional reason in parentheses. If several warnings are due, only one goes out.
+3. The bridge sends warnings (an on-screen notification when the server runs `hmp-ui`, otherwise chat; see [On-screen notices](#players)) at `schedule.warnMinutes` (default 15, 5 and 1). `schedule.message` uses `{minutes}` for time remaining and adds the optional reason in parentheses. If several warnings are due, only one goes out.
 
 A stopped server stays stopped. Scheduled restarts need control of the server. Without the bridge they still run but players get no warning. Check the audit and panel log for the outcome.
 
@@ -106,11 +106,13 @@ Needs the bridge. Shows each player with network ID, name, ping and time online,
 
 | Action | Minimum grade (default) | Notes |
 |---|---|---|
-| Message | 1 (`players.message`) | Chat message to one player (up to 300 characters) |
-| Warn | 2 (`players.kick`) | Red chat message with the reason (required), recorded in the profile. With a 0.2.0 bridge it is sent as a plain message |
+| Message | 1 (`players.message`) | Message to one player (up to 300 characters), on screen or in chat |
+| Warn | 2 (`players.kick`) | Red notice with the reason (required), recorded in the profile, on screen or in chat. With a 0.2.0 bridge it is sent as a plain message |
 | Kick | 2 (`players.kick`) | Disconnects the player. You can type the reason the player sees. The player can join again. Recorded in the profile |
-| Announce | 2 | Chat message to everyone (up to 300 characters) |
+| Announce | 2 | Message to everyone (up to 300 characters), on screen or in chat |
 | IP | 3 (`players.ip`) | Other accounts see the IP neither in the list nor in the profile's past IPs |
+
+**On-screen notices.** With the 0.4.0 bridge and the `hmp-ui` resource (HMP Foundations) running, the message to a player (title "Staff message"), the warning ("Warning"), the announcement ("Announcement") and the restart warnings, scheduled or manual ("Server restart"), show as an on-screen notification to each connected player. Without `hmp-ui`, or if it refuses the notification, the text goes to the chat as before. The `players.inGameNotices` key in `config.json` (read when the panel starts) picks the mode: `"auto"` (default: on screen when possible, otherwise chat), `"chat"` (chat only) or `"both"` (screen and chat). An invalid value falls back to `"auto"` with a log warning. The key is not in the generated file; add it under `players` to change it. A bridge older than 0.4.0 always uses the chat.
 
 Only the ArcaneMP `accountId` is proven by the game. Steam, Discord, Epic and hardware IDs are **reported by the client** and do not prove identity; the profile labels them so.
 
@@ -164,7 +166,7 @@ The bridge detects what runs on the server:
 ### Limitations
 
 - Steam, Discord, Epic and hardware IDs come from the client and can be faked.
-- A warning is a chat message: ArcaneMP has no server-side on-screen notice.
+- Without `hmp-ui` a warning is a chat message: ArcaneMP has no server-side on-screen notice.
 - Offline inventory only in Foundations mode and only for `hmp-inventory` items.
 - No teleport, heal or freeze from the panel.
 

@@ -38,7 +38,7 @@ Os botões exigem `server.control`. No modo de observação do Linux, **Assumir 
 
 1. Para reinícios diários, use horários como `["06:00", "18:00"]` em `schedule.restartTimes`. Vale a hora local da máquina do painel. Reinicie o Wardstone para aplicar.
 2. Para um reinício avulso, use **Agendar reinício**. Um novo pedido substitui o anterior. Reiniciar o painel apaga o pedido avulso e restaura a agenda diária.
-3. A ponte envia avisos no chat nos intervalos de `schedule.warnMinutes` (padrão de 15, 5 e 1 minuto). Em `schedule.message`, `{minutes}` representa o tempo restante. O motivo opcional aparece entre parênteses. Se vários avisos estiverem atrasados, só um é enviado.
+3. A ponte envia avisos (notificação na tela quando o servidor tem o `hmp-ui`, senão no chat; veja [Avisos na tela](#jogadores)) nos intervalos de `schedule.warnMinutes` (padrão de 15, 5 e 1 minuto). Em `schedule.message`, `{minutes}` representa o tempo restante. O motivo opcional aparece entre parênteses. Se vários avisos estiverem atrasados, só um é enviado.
 
 Um agendamento não liga um servidor parado. O painel precisa ter controle do servidor para executar a agenda. Sem a ponte, o reinício ocorre sem avisar os jogadores. Confira o resultado na auditoria e no log do painel.
 
@@ -106,11 +106,13 @@ Precisa da ponte. Mostra cada jogador com ID de rede, nome, ping e tempo online,
 
 | Ação | Grau mínimo (padrão) | Observações |
 |---|---|---|
-| Mensagem | 1 (`players.message`) | Mensagem de chat para um jogador (até 300 caracteres) |
-| Advertir | 2 (`players.kick`) | Mensagem de chat em vermelho com o motivo (obrigatório), registrada na ficha. Com a ponte 0.2.0 vira uma mensagem comum |
+| Mensagem | 1 (`players.message`) | Mensagem para um jogador (até 300 caracteres), na tela ou no chat |
+| Advertir | 2 (`players.kick`) | Aviso em vermelho com o motivo (obrigatório), registrado na ficha, na tela ou no chat. Com a ponte 0.2.0 vira uma mensagem comum |
 | Expulsar | 2 (`players.kick`) | Desconecta o jogador. Você pode digitar o motivo que o jogador vê. Ele pode entrar de novo. Fica registrado na ficha |
-| Anúncio | 2 | Mensagem de chat para todos (até 300 caracteres) |
+| Anúncio | 2 | Mensagem para todos (até 300 caracteres), na tela ou no chat |
 | IP | 3 (`players.ip`) | As demais contas não veem o IP, nem na lista nem nos IPs já usados da ficha |
+
+**Avisos na tela.** Com a ponte 0.4.0 e o resource `hmp-ui` (HMP Foundations) rodando, a mensagem a um jogador (título "Mensagem da equipe"), a advertência ("Advertência"), o anúncio ("Anúncio") e os avisos de reinício, agendados ou manuais ("Reinício do servidor"), aparecem como notificação na tela de cada jogador conectado. Sem o `hmp-ui`, ou se ele recusar a notificação, o texto vai para o chat como antes. A chave `players.inGameNotices` de `config.json` (lida ao iniciar o painel) escolhe o modo: `"auto"` (padrão: tela quando possível, senão chat), `"chat"` (só chat) ou `"both"` (tela e chat). Um valor inválido volta para `"auto"` com um aviso no log. A chave não vem no arquivo gerado; acrescente-a em `players` se quiser mudar. Ponte anterior à 0.4.0 sempre usa o chat.
 
 Só o `accountId` do ArcaneMP é comprovado pelo jogo. Os IDs de Steam, Discord, Epic e de hardware são **informados pelo cliente** e não comprovam identidade; a ficha os marca assim.
 
@@ -164,7 +166,7 @@ A ponte detecta o que está rodando no servidor:
 ### Limitações
 
 - Os IDs de Steam, Discord, Epic e hardware vêm do cliente e podem ser falsificados.
-- A advertência é uma mensagem de chat: o ArcaneMP não tem aviso em tela pelo servidor.
+- Sem o `hmp-ui` a advertência é uma mensagem de chat: o ArcaneMP não tem aviso em tela pelo servidor.
 - Inventário offline só no modo Foundations e só para itens do `hmp-inventory`.
 - Não há teleporte, cura nem congelamento pelo painel.
 
