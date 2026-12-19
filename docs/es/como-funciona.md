@@ -59,7 +59,9 @@ Wardstone solo hace estas conexiones de salida, todas por HTTPS y solo cuando la
 
 - **Webhooks de Discord** (`discord.com`, `ptb.`/`canary.` y `discordapp.com`), solo después de que añadas uno en **Notificaciones**: los mensajes de eventos para el equipo y el mensaje público de estado. Llevan el evento, el nombre del servidor que elegiste, conteos de jugadores y algunos detalles como la versión, el nombre de un resource o la letra de un disco (`C:` o `/`). Nunca llevan `config.json`, claves, sesiones ni direcciones de webhook, IP o identificadores de jugadores, chat ni salida de la consola. Los eventos de moderación llevan el nombre del jugador, quién actuó y el motivo. Los botones de enlace vienen solo de lo que escribiste. La dirección del webhook se guarda cifrada y solo se envía a Discord.
 - **API de Discord** (`discord.com/api/v10/users/<id>` y `cdn.discordapp.com`), solo si guardas un token de bot en **Moderación**: al abrir la ficha de un jugador con ID de Discord, para mostrar el nombre y el avatar. Solo lleva ese ID y el token.
-- **API de releases de MafiaHub** y su almacenamiento de descargas, para comprobar y aplicar actualizaciones de ArcaneMP.
+- **API de releases de MafiaHub** y su almacenamiento de descargas, para comprobar y aplicar actualizaciones de ArcaneMP y para la primera instalación en una carpeta vacía (solo los archivos de servidor).
+- **GitHub** (`api.github.com`, `github.com` y sus hosts de descarga `release-assets.githubusercontent.com` / `objects.githubusercontent.com`), solo cuando instalas HMP Foundations: la lista de releases y el ZIP del paquete.
+- **MariaDB Foundation** (`downloads.mariadb.org` y el espejo https al que redirige la descarga), solo cuando instalas HMP Foundations en Windows: la lista de versiones y el ZIP de MariaDB, verificado con el SHA-256 que publica la API.
 - **Feed de actualización de Wardstone** (`updates.panelFeed`, `miojo.dev.br` por defecto) y la dirección de descarga que anuncia, para comprobar y descargar un Wardstone nuevo. Desactívalo con `updates.panelMode: "off"`.
 - **Let's Encrypt**, para el certificado (`https.mode: "auto"`).
 
@@ -69,7 +71,7 @@ Leer el rendimiento de resources envía los comandos `help` y `resmon` a la cons
 
 El aviso **Versión no oficial / modificada** (“Unofficial / modified build”) aparece si la firma de la release integrada en el ejecutable falta o no coincide con el archivo. La firma cubre el ejecutable completo, incluidas la interfaz web y el puente, así que una compilación hecha por ti no la tiene. La consola y la auditoría también registran el aviso. Esta comprobación de seguridad nunca bloquea el uso ni funciona como DRM. Un verificador alterado podría ocultar el aviso. Antes de introducir credenciales, verifica el ZIP con una copia de confianza obtenida por separado.
 
-Wardstone administra un servidor por instancia. No instala ArcaneMP, actualiza mods, edita archivos del juego (salvo `server.json`, `data/*.json`, las variables del servidor y las carpetas de resources en las páginas de configuración), administra la base de datos ni bloquea el regreso de jugadores expulsados.
+Wardstone administra un servidor por instancia. Salvo la primera instalación de ArcaneMP, de HMP Foundations y de su base de datos (e iniciar y detener esa base de datos), no actualiza mods, edita archivos del juego (salvo `server.json`, `data/*.json`, las variables del servidor y las carpetas de resources en las páginas de configuración), administra la base de datos ni bloquea el regreso de jugadores expulsados.
 
 ## Licencia
 

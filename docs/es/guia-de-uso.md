@@ -42,6 +42,19 @@ Los controles requieren `server.control`. En el modo de observación de Linux, *
 
 Un reinicio programado no enciende un servidor detenido. El panel necesita el control del servidor para ejecutar los reinicios. Sin el puente, el reinicio se hace sin avisar a los jugadores. Consulta el resultado en la auditoría y en el registro del panel.
 
+## Instalar ArcaneMP (modo de instalación)
+
+Solo aparece cuando el Wardstone gestionado se abrió en una carpeta vacía (ver Instalación, “Empezar desde una carpeta vacía”). Verla requiere `server.update`; instalar requiere grado 3 con `server.update` y `config.edit`. Una instalación a la vez; la página se niega cuando `ArcaneMPServer.exe` ya existe (usa Actualizaciones) o cuando la carpeta tiene archivos que no son de Wardstone.
+
+- Wardstone descarga la versión más reciente de ArcaneMP directamente de la API oficial (`api.mafiahub.dev`, canal stable) en el momento de la instalación. Wardstone no aloja, no incluye ni redistribuye ArcaneMP. La página muestra la versión encontrada y la dirección de origen antes de pulsar **Instalar**; si sale una versión más nueva entretanto, la instalación se rechaza y vuelves a comprobar.
+- Wardstone valida los ajustes antes de escribir nada: puerto 1–65535 como número (sin los puertos del propio panel), máximo de jugadores 1–128, contraseña de hasta 64 caracteres ASCII sin espacios en los extremos, mods como IDs numéricos de proyecto de CurseForge. El token es de solo escritura: nunca aparece en la auditoría, el registro ni en respuestas de la API (solo si está definido).
+- La auditoría registra `install.check`, `install.install`, `install.download`, `install.copy`, `install.success` o `install.failed`, con la versión, el puerto, el límite de jugadores, la cantidad de mods y si se definieron contraseña y token.
+- Tras la instalación, **Iniciar servidor** sale del modo de instalación. La línea de comandos no tiene `install`: usa la página.
+
+## HMP Foundations + base de datos
+
+Aparece mientras el servidor no tiene ningún recurso `hmp-*`, durante la instalación y hasta que se guarda el secreto de administrador (mostrado una vez) (ver Instalación, “HMP Foundations y la base de datos”); el Resumen enlaza a ella y muestra la base de datos gestionada (en marcha o detenida, versión, puerto). Instalar requiere grado 3 con `server.update` y `config.edit`, el servidor detenido y la versión de ArcaneMP conocida (tras una instalación manual, inicia el servidor una vez). La página dice de dónde vienen HMP Foundations (sus releases en GitHub) y MariaDB (la MariaDB Foundation), muestra los pasos mientras se ejecuta y, al final, el secreto de administrador una vez (solo para grado 3 con `config.edit`). En Linux muestra los comandos a ejecutar y **Listo, continuar**. La auditoría registra `foundations.foundations`, `foundations.mariadb`, `foundations.database`, `foundations.user`, `foundations.config`, `foundations.success` o `foundations.failed`, `foundations.dismiss`, nunca una contraseña ni el secreto.
+
 ## Actualizaciones
 
 Requiere `server.update` (grado 3). Solo funciona cuando Wardstone controla el juego como proceso hijo (ejecutable `ArcaneMPServer` estándar); en modo adjunto o de observación lo rechaza.
@@ -195,6 +208,7 @@ Un resource es código que se ejecuta en tu servidor de juego: concede `resource
 
 Requiere `config.view` para ver y `config.edit` para cambiar (ambos de grado 3). **Los dos pueden ejecutar código en esta máquina** (un resource, un archivo de datos o una variable de entorno cambian lo que ejecuta el servidor de juego): mantenlos en grado 3.
 
+- **Carpeta del servidor** (Wardstone iniciado por sí mismo, grado 3 con `server.update` y `config.edit`): dónde está el servidor ArcaneMP. Con el servidor del juego detenido, elige un servidor encontrado junto a Wardstone o escribe una ruta local completa; una carpeta vacía o nueva pasa a la página Instalar. Wardstone se reinicia solo para usarla ([guía de instalación](instalacion.md#cambiar-la-carpeta-del-servidor)).
 - **server.json** se edita como JSON y se valida antes de escribirlo: `port` debe ser un número de 1 a 65535 (un texto se rechaza), `maxplayers` de 1 a 128, y una `password` de más de 64 caracteres ASCII genera una advertencia. El `"server-token"` **nunca** se muestra: la página solo indica si está definido, y **Definir token** / **Quitar token** son acciones separadas, solo de escritura (un token escrito dentro del texto se rechaza). La escritura es atómica y las 5 últimas versiones quedan en `data/miojo-wardstone/config-backups/`. **Los cambios se aplican en el próximo reinicio del servidor.**
 - **data/*.json** en la raíz del servidor: un nivel de carpeta, nombres `[a-z0-9_.-]+.json`, hasta 1 MB, sin enlaces. No se abren el `data/miojo-wardstone` del propio panel ni nada fuera de `data/`. Los archivos con `mysql` en el nombre y los valores bajo claves que coinciden con `password`, `secret`, `token` o `key` se muestran enmascarados; guardar sin tocar la máscara conserva el valor original.
 - **Variables del servidor**: nombre, valor y una marca opcional de *secreto*, que se pasan al servidor de juego la próxima vez que Wardstone lo inicie. Los valores secretos se cifran en la carpeta de datos y no se vuelven a mostrar (solo se reemplazan o se quitan). Los nombres siguen `[A-Z_][A-Z0-9_]{0,63}`; se rechazan `MIOJO_WARDSTONE_*`, `NODE_*`, `LD_*`, `DYLD_*`, `PATH`, `SYSTEMROOT` y similares.

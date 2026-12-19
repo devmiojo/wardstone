@@ -42,6 +42,19 @@ Server controls require `server.control`. In Linux observation mode, **Take cont
 
 A stopped server stays stopped. Scheduled restarts need control of the server. Without the bridge they still run but players get no warning. Check the audit and panel log for the outcome.
 
+## Install ArcaneMP (install mode)
+
+Shown only when the managed Wardstone started in an empty folder (see Setup, “Starting from an empty folder”). Seeing it needs `server.update`; installing needs grade 3 with `server.update` and `config.edit`. One install at a time; the page refuses when `ArcaneMPServer.exe` is already there (use Updates) or when the folder holds files that are not Wardstone's.
+
+- Wardstone downloads the latest ArcaneMP release straight from the official API (`api.mafiahub.dev`, stable channel) at install time. Wardstone does not host, bundle or redistribute ArcaneMP. The page shows the version found and the source address before you click **Install**; if a newer release comes out meanwhile, the install is refused and you check again.
+- The settings are validated by Wardstone before anything is written: port 1–65535 as a number (not the panel's own ports), maximum players 1–128, password up to 64 ASCII characters without spaces at the ends, mods as numeric CurseForge project ids. The token is write-only: it never appears in the audit trail, the log or any answer of the API (only whether one is set).
+- The audit trail records `install.check`, `install.install`, `install.download`, `install.copy`, `install.success` or `install.failed`, with the version, the port, the player limit, the number of mods and whether a password and a token were set.
+- After the install, **Start server** leaves install mode. The command line has no `install` command: use the page.
+
+## HMP Foundations + database
+
+Listed while the server has no `hmp-*` resource, during the setup and until its one-time admin secret is saved (see Setup, “HMP Foundations and the database”); the Overview links to it and shows the managed database (running or stopped, version, port). Installing needs grade 3 with `server.update` and `config.edit`, the server stopped and a known ArcaneMP version (start the server once after a manual install). The page says where HMP Foundations (its GitHub releases) and MariaDB (the MariaDB Foundation) come from, shows the steps while it runs, and at the end the admin secret once (only to grade 3 with `config.edit`). On Linux it shows the commands to run and **Done, continue**. The audit trail records `foundations.foundations`, `foundations.mariadb`, `foundations.database`, `foundations.user`, `foundations.config`, `foundations.success` or `foundations.failed`, `foundations.dismiss`, never a password or the secret.
+
 ## Updates
 
 Needs `server.update` (grade 3). Works only when Wardstone controls the game as a child (standard `ArcaneMPServer` executable); in attached or observation mode it refuses.
@@ -195,6 +208,7 @@ A resource is code that runs on your game server: grant `resources.upload` only 
 
 Needs `config.view` to see and `config.edit` to change (both grade 3). **Both can run code on this machine** (a resource, a data file or an environment variable can change what the game server executes): keep them at grade 3.
 
+- **Server folder** (Wardstone started on its own, grade 3 with `server.update` and `config.edit`): where the ArcaneMP server lives. With the game server stopped, pick a server found next to Wardstone or type a full local path; an empty or new folder goes to the Install page. Wardstone restarts itself to use it ([setup guide](setup.md#changing-the-server-folder)).
 - **server.json** is edited as JSON and validated before it is written: `port` must be a number from 1 to 65535 (a string is refused), `maxplayers` from 1 to 128, and a `password` over 64 ASCII characters gives a warning. `"server-token"` is **never** shown: the page only says whether it is set, and **Set token** / **Remove token** are separate write-only actions (a token typed inside the text is refused). The write is atomic and the last 5 versions are kept in `data/miojo-wardstone/config-backups/`. **Changes apply at the next server restart.**
 - **data/*.json** at the server root: one folder level, names `[a-z0-9_.-]+.json`, at most 1 MB, no links. The panel's own `data/miojo-wardstone` and anything outside `data/` cannot be opened. Files with `mysql` in the name, and values under keys that match `password`, `secret`, `token` or `key`, are shown masked; saving with the mask unchanged keeps the original value.
 - **Server variables**: name, value and an optional *secret* flag, passed to the game server the next time Wardstone starts it. Secret values are encrypted in the data folder and never shown again (only replaced or removed). Names must match `[A-Z_][A-Z0-9_]{0,63}`; `MIOJO_WARDSTONE_*`, `NODE_*`, `LD_*`, `DYLD_*`, `PATH`, `SYSTEMROOT` and similar are refused.

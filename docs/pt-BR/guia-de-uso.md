@@ -42,6 +42,19 @@ Os botões exigem `server.control`. No modo de observação do Linux, **Assumir 
 
 Um agendamento não liga um servidor parado. O painel precisa ter controle do servidor para executar a agenda. Sem a ponte, o reinício ocorre sem avisar os jogadores. Confira o resultado na auditoria e no log do painel.
 
+## Instalar ArcaneMP (modo de instalação)
+
+Só aparece quando o Wardstone gerenciado foi aberto numa pasta vazia (veja Instalação, “Começando de uma pasta vazia”). Ver exige `server.update`; instalar exige grau 3 com `server.update` e `config.edit`. Uma instalação por vez; a página recusa quando o `ArcaneMPServer.exe` já existe (use Atualizações) ou quando a pasta tem arquivos que não são do Wardstone.
+
+- O Wardstone baixa a versão mais recente do ArcaneMP direto da API oficial (`api.mafiahub.dev`, canal stable) no momento da instalação. O Wardstone não hospeda, não inclui e não redistribui o ArcaneMP. A página mostra a versão encontrada e o endereço de origem antes do clique em **Instalar**; se sair uma versão mais nova nesse meio-tempo, a instalação é recusada e você verifica de novo.
+- O Wardstone valida as configurações antes de gravar qualquer coisa: porta 1–65535 como número (sem as portas do próprio painel), máximo de jogadores 1–128, senha até 64 caracteres ASCII sem espaços nas pontas, mods como IDs numéricos de projeto do CurseForge. O token é só de escrita: nunca aparece na auditoria, no log nem em resposta da API (só se está definido).
+- A auditoria registra `install.check`, `install.install`, `install.download`, `install.copy`, `install.success` ou `install.failed`, com a versão, a porta, o limite de jogadores, a quantidade de mods e se senha e token foram definidos.
+- Depois da instalação, **Iniciar servidor** sai do modo de instalação. A linha de comando não tem `install`: use a página.
+
+## HMP Foundations + banco de dados
+
+Aparece enquanto o servidor não tem nenhum resource `hmp-*`, durante a instalação e até o segredo de admin (mostrado uma vez) ser guardado (veja Instalação, “HMP Foundations e o banco de dados”); a Visão geral leva até ela e mostra o banco gerenciado (rodando ou parado, versão, porta). Instalar exige grau 3 com `server.update` e `config.edit`, o servidor parado e a versão do ArcaneMP conhecida (depois de uma instalação manual, ligue o servidor uma vez). A página diz de onde vêm o HMP Foundations (as releases dele no GitHub) e o MariaDB (a MariaDB Foundation), mostra as etapas enquanto roda e, no fim, o segredo de admin uma vez (só para grau 3 com `config.edit`). No Linux ela mostra os comandos a rodar e **Pronto, continuar**. A auditoria registra `foundations.foundations`, `foundations.mariadb`, `foundations.database`, `foundations.user`, `foundations.config`, `foundations.success` ou `foundations.failed`, `foundations.dismiss`, nunca uma senha nem o segredo.
+
 ## Atualizações
 
 Exige `server.update` (grau 3). Só funciona quando o Wardstone controla o jogo como processo filho (executável `ArcaneMPServer` padrão); em modo anexado ou de observação ele recusa.
@@ -195,6 +208,7 @@ Um resource é código que roda no servidor do jogo: conceda `resources.upload` 
 
 Exige `config.view` para ver e `config.edit` para alterar (ambas do grau 3). **As duas podem executar código nesta máquina** (um resource, um arquivo de dados ou uma variável de ambiente mudam o que o servidor do jogo executa): mantenha-as no grau 3.
 
+- **Pasta do servidor** (Wardstone iniciado por conta própria, grau 3 com `server.update` e `config.edit`): onde fica o servidor ArcaneMP. Com o servidor do jogo parado, escolha um servidor encontrado ao lado do Wardstone ou digite um caminho local completo; uma pasta vazia ou nova vai para a página Instalar. O Wardstone reinicia sozinho para usá-la ([guia de instalação](instalacao.md#trocar-a-pasta-do-servidor)).
 - O **server.json** é editado como JSON e validado antes de gravar: `port` deve ser um número de 1 a 65535 (texto é recusado), `maxplayers` de 1 a 128, e uma `password` com mais de 64 caracteres ASCII gera um aviso. O `"server-token"` **nunca** é exibido: a página só diz se ele está definido, e **Definir token** / **Remover token** são ações separadas, só de escrita (um token digitado no texto é recusado). A gravação é atômica e as 5 últimas versões ficam em `data/miojo-wardstone/config-backups/`. **As mudanças valem no próximo reinício do servidor.**
 - **data/*.json** na raiz do servidor: um nível de pasta, nomes `[a-z0-9_.-]+.json`, até 1 MB, sem links. O `data/miojo-wardstone` do próprio painel e qualquer coisa fora de `data/` não abrem. Arquivos com `mysql` no nome e valores em chaves que combinam com `password`, `secret`, `token` ou `key` aparecem mascarados; salvar sem mexer na máscara mantém o valor original.
 - **Variáveis do servidor**: nome, valor e a marca opcional de *segredo*, repassadas ao servidor do jogo na próxima vez que o Wardstone o iniciar. Valores secretos ficam criptografados na pasta de dados e nunca são exibidos de novo (só substituídos ou removidos). Os nomes seguem `[A-Z_][A-Z0-9_]{0,63}`; `MIOJO_WARDSTONE_*`, `NODE_*`, `LD_*`, `DYLD_*`, `PATH`, `SYSTEMROOT` e semelhantes são recusados.
