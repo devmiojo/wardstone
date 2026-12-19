@@ -18,7 +18,7 @@ Comece com um servidor ArcaneMP funcionando no Windows x64 ou Linux x64. O Wards
 
 O SmartScreen pode exibir um aviso porque o EXE não tem assinatura Authenticode. Só depois de verificar o download oficial, escolha **Mais informações → Executar assim mesmo** se o Windows oferecer essa opção. Mantenha o SmartScreen ativado.
 
-**Antivírus.** Na 0.5.0, o VirusTotal dá 0/69 detecções para o `Wardstone.exe` e 0/64 para o binário Linux e para os ZIPs. Os relatórios estão na página de download. As versões 0.4, que embutiam o Node.js, receberam um falso positivo do Gridinsoft; o executável nativo da 0.5.0 não. Um resultado limpo no antivírus não substitui a verificação com `verify` acima.
+**Antivírus.** Toda versão passa pelo VirusTotal (0.6.0: 0/68 no `Wardstone.exe`, 0/64 no binário Linux, 0/66 e 0/67 nos ZIPs). Os relatórios estão na página de download. As versões 0.4, que embutiam o Node.js, receberam um falso positivo do Gridinsoft; o executável nativo da 0.5.0 não. Um resultado limpo no antivírus não substitui a verificação com `verify` acima.
 
 ## 2. Iniciar o servidor
 
