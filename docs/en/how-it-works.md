@@ -53,6 +53,14 @@ Each server needs its own ports and `data/miojo-wardstone/` folder (`MIOJO_WARDS
 - **Sessions.** Sessions end after 30 idle minutes or 12 hours by default. Live updates do not count as activity. Restarting Wardstone signs everyone out.
 - **Access rules.** `security.allowedIps` accepts IPv4, IPv6 and CIDR ranges. An empty list allows everyone. `allowedHosts` restricts accepted host names. For changes, the browser origin must match the host. `permissions` sets the minimum grade per action. Only a higher grade with `accounts.manage` can manage an existing account. For equal grades use the [local CLI](usage.md).
 
+## API tokens and automation
+
+In **My account → API tokens**, choose a name, the minimum permissions and an optional expiration. Creation requires `tokens.manage` (grade 3 by default). Each account can have up to 20 tokens. Blank IPs allow only `127.0.0.1` and `::1`. For remote use, specify IPs or CIDR ranges and use HTTPS. The panel’s IP and Host rules still apply.
+
+Copy the token once into a private file. With the `console` permission, run `Wardstone.exe console "ensure test-res" --token-file token.txt` on the panel machine, or set `MIOJO_WARDSTONE_TOKEN` and omit the file option. Never pass the secret as an argument. On Linux use `./wardstone`. Scripts can also send JSON to `POST /api/console` with `Authorization: Bearer <token>` and `{"command":"ensure test-res"}`.
+
+A token works without a browser session or 2FA and is limited by its creator’s current permissions. Only a hash of the secret is stored in `tokens.json`. Revoke your tokens on the same page. Grade 3 can revoke anyone’s tokens.
+
 ## What leaves this machine
 
 Wardstone makes only these outgoing connections, all over HTTPS and only when the feature is in use:

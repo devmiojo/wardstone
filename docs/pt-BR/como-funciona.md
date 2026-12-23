@@ -53,6 +53,14 @@ Cada servidor precisa de portas próprias e de sua pasta `data/miojo-wardstone/`
 - **Sessões.** Por padrão, a sessão termina após 30 minutos sem uso ou 12 horas no total. Atualizações ao vivo não contam como atividade. Reiniciar o painel desconecta todos os usuários.
 - **Regras de acesso.** `security.allowedIps` aceita IPv4, IPv6 e faixas CIDR. Uma lista vazia aceita qualquer IP. `allowedHosts` restringe os nomes de host aceitos. Para alterações, a origem do navegador deve corresponder ao host. `permissions` define o grau mínimo por ação. Só quem tem grau superior e `accounts.manage` pode administrar uma conta existente. Entre graus iguais, use a [CLI local](guia-de-uso.md).
 
+## Tokens de API e automação
+
+Em **Minha conta → Tokens de API**, escolha um nome, as permissões mínimas e uma validade opcional. A criação exige `tokens.manage` (grau 3 por padrão). Cada conta pode ter até 20 tokens. Deixar os IPs em branco libera apenas `127.0.0.1` e `::1`. Para uso remoto, indique IPs ou faixas CIDR e use HTTPS. As regras globais de IP e Host continuam valendo.
+
+Copie o token na criação e guarde-o em um arquivo privado. Com a permissão `console`, use `Wardstone.exe console "ensure test-res" --token-file token.txt` na máquina do painel ou defina `MIOJO_WARDSTONE_TOKEN` e omita a opção de arquivo. Nunca passe o segredo como argumento. No Linux, use `./wardstone`. Scripts também podem enviar o JSON `{"command":"ensure test-res"}` por `POST /api/console` com `Authorization: Bearer <token>`.
+
+O token funciona sem sessão de navegador nem 2FA e fica limitado às permissões atuais de quem o criou. O painel guarda só o hash do segredo em `tokens.json`. Revogue seus tokens na mesma tela. O grau 3 pode revogar os de qualquer conta.
+
 ## O que sai desta máquina
 
 O Wardstone faz só estas conexões de saída, todas por HTTPS e só quando o recurso está em uso:
